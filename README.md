@@ -1,75 +1,94 @@
-# React + TypeScript + Vite
+# Чекпоинт проекта: FocusBoard — Умный планировщик дня с глобальными целями
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Референс макета: `focusboard-goals-mockup.html`
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 1. Стек и архитектура (с заделом под Supabase + Capacitor)
 
-## React Compiler
+* **React + TypeScript** (`"strict": true`, без `any`) + **Vite**.
+* **Zustand** для состояния доски, целей и стека истории `Undo / Redo`.
+* **Vitest** для юнит-тестирования чистых алгоритмов и логики стора.
+* **Современный нативный CSS** (`@layer`, CSS-переменные, `color-mix()`, `:has()`, логические свойства `inline-size` / `block-size`, `<dialog>` с `@starting-style`), без UI-библиотек.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Структура папок `src/`
 
-## Expanding the ESLint configuration
+* `src/types/` — доменные типы (`Task`, `Goal`, `BoardSnapshot`), строгий конечный автомат статусов и type guards.
+* `src/utils/` — чистые функции без React (`autoPlanDay`, `hasCycle`, `calculateGoalHours`).
+* `src/services/` — абстракция хранилища `StorageAdapter` (`LocalStorageAdapter` сейчас → `SupabaseAdapter` следующим этапом).
+* `src/store/` — Zustand-стор (`past`, `present`, `future`) с точечными селекторами.
+* `src/hooks/` — кастомные хуки (`useUndoRedoHotkeys`).
+* `src/components/` — изолированные UI-компоненты (`Header`, `BudgetBar`, `GoalsStrip`, `Board`, `Column`, `TaskCard`, `TaskDialog`).
+* `src/utils/__tests__/` — юнит-тесты на Vitest.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 2. Модели данных (готовые под будущую миграцию в Postgres / Supabase)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Глобальная цель (`Goal`)
+* `id: string` (`crypto.randomUUID()`)
+* `title: string` (от 3 до 60 символов, например: «Изучить английский (B2)»)
+* `color: string` (HEX-токен для бейджа и полосы прогресса)
+* `targetHours: number | null` (целевой ориентир в часах; если `null` — показывается накопительный счётчик вложенных часов)
+* `baseHours: number` (уже накопленные часы до старта ведения доски)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Задача (`Task`)
+* `id: string` (`crypto.randomUUID()`)
+* `title: string` (обязательное, от 3 до 80 символов)
+* `duration: 15 | 30 | 60 | 120 | 240` (оценка времени в минутах)
+* `priority: 'low' | 'medium' | 'high'`
+* `deadline: string | null` (дата `YYYY-MM-DD`, опционально)
+* `status: 'backlog' | 'today' | 'done'`
+* `goalId: string | null` (привязка к глобальной цели)
+* `blockedById: string | null` (ссылка на задачу-блокер)
+* `notes: string` (опциональные подробности / мини-чеклист, раскрываются в карточке через `<details>`)
 
-```
+---
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## 3. Функциональные требования
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### А. Глобальные цели и прогресс в часах
+* Над доской выводится лента из 5–10 глобальных целей.
+* **Прогресс цели считается автоматически в часах** на рендере: `baseHours` + сумма `duration / 60` всех задач этой цели в статусе `done`.
+* Клик по цели фильтрует карточки на доске по `goalId`; повторный клик или кнопка «Показать все цели» сбрасывает фильтр.
+* Создание/редактирование целей (название, цвет, целевые часы).
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Б. Бюджет дня и автоподбор («Собрать план на день»)
+* В шапке выбирается **дневной бюджет времени** (`120`–`480` минут) и отображается прогресс-бар (`<output>`): сколько часов запланировано в `today` из доступного лимита. При превышении лимита блок подсвечивается через CSS `:has()` / класс состояния.
+* По нажатию **«Собрать план на день»** чистая функция `autoPlanDay` подбирает задачи из `backlog` в `today`:
+  1. Суммарная длительность не превышает остаток свободного бюджета.
+  2. Выше приоритет получают задачи выбранной активной цели (если включён фильтр), затем высокий `priority`, затем ближайший `deadline`, затем более короткие.
+  3. Заблокированная задача берётся в день только вместе со своим блокером, если оба помещаются в остаток бюджета (или если блокер уже в `today` / `done`).
 
-```
+### В. Зависимости между задачами, раскрытие заметок и защита от циклов
+* Карточка с непустым `notes` позволяет раскрыть подробности прямо на доске через нативный `<details>` / `<summary>`.
+* Если `blockedById` указывает на незавершённую задачу, карточка помечается замком, показывает название блокера и блокирует перевод в `done`.
+* При удалении задачи-блокера у всех зависимых задач `blockedById` автоматически сбрасывается в `null`.
+* Функция `hasCycle` / `getAvailableBlockers` запрещает прямые и транзитивные циклические зависимости (`A -> B -> A`, `A -> B -> C -> A`).
+
+### Г. История действий (`Undo / Redo`) и слой хранения
+* Стек истории на последние `20` изменений (`past`, `present`, `future`).
+* Отмена и повтор по кнопкам и через кастомный хук **`Ctrl+Z` / `Ctrl+Shift+Z`** (игнорирует фокус внутри `input`, `textarea`, `select`).
+* Срез `present` сохраняется через интерфейс `StorageAdapter` (`LocalStorageAdapter` с `try/catch` и type guard при чтении).
+
+---
+
+## 4. Юнит-тесты (Vitest)
+
+* **`autoPlanDay`:** соблюдение лимита времени, сортировка по приоритету/дедлайну/цели, совместный подбор пары `блокер + зависимая задача`.
+* **`hasCycle` / `getAvailableBlockers`:** отсечение прямых и транзитивных циклов.
+* **`calculateGoalHours`:** корректный пересчёт минут закрытых задач в часы и процентов от `targetHours`.
+* **Стек `Undo / Redo` и `LocalStorageAdapter`:** откат, повтор, очистка `future` и безопасный фолбэк при битом JSON в хранилище.
+
+---
+
+## 5. Чек-лист готовности (критерии приёмки)
+
+* [ ] Прогресс глобальных целей пересчитывается в часах автоматически при закрытии/переоткрытии задач.
+* [ ] Карточку с незавершённым блокером невозможно перевести в «Готово».
+* [ ] Невозможно создать прямую или транзитивную циклическую зависимость.
+* [ ] «Собрать план на день» не превышает свободный бюджет и учитывает активную цель и зависимости.
+* [ ] Подробности задачи раскрываются через нативный `<details>`, форма создания/редактирования работает через `<dialog>`.
+* [ ] `Ctrl+Z` / `Ctrl+Shift+Z` вынесены в кастомный хук и не перехватывают ввод внутри полей формы.
+* [ ] При битом JSON в `localStorage` срабатывает type guard и загружаются стартовые данные.
+* [ ] Проходят `npm run test`, `npx tsc --noEmit` и `npm run build`.

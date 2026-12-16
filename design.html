@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusBoard — Умный планировщик дня с глобальными целями</title>
+  <style>
+    @layer reset, tokens, layout, components;
+
+    @layer reset {
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+      body, h1, h2, h3, p, ul, figure {
+        margin: 0;
+      }
+      button, input, select, textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: none;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+    }
+
+    @layer tokens {
+      :root {
+        --bg: #f6f7fb;
+        --surface: #ffffff;
+        --surface-muted: #eef0f6;
+        --border: #dfe3ec;
+        --text: #141824;
+        --text-muted: #5b6478;
+        --accent: #4f46e5;
+        --accent-hover: #4338ca;
+        --danger: #dc2626;
+        --warn: #d97706;
+        --success: #059669;
+        --radius-sm: 8px;
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05);
+        --shadow-md: 0 10px 25px -5px rgb(15 23 42 / 0.08);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+    }
+
+    @layer layout {
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.4;
+        min-block-size: 100dvh;
+      }
+
+      .container {
+        max-inline-size: 1320px;
+        margin-inline: auto;
+        padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+      }
+
+      .app-header {
+        background: var(--surface);
+        border-block-end: 1px solid var(--border);
+        padding-block: 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .header-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .main-content {
+        padding-block: 1.25rem 2.5rem;
+        display: grid;
+        gap: 1.25rem;
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        align-items: start;
+      }
+
+      @media (width <= 960px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+    }
+
+    @layer components {
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .brand h1 {
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+      .brand-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+        color: var(--accent);
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        min-block-size: 2.35rem;
+        padding-inline: 0.85rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.875rem;
+        font-weight: 500;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--surface-muted);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn--primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .btn--primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+      .btn--sm {
+        min-block-size: 1.9rem;
+        padding-inline: 0.6rem;
+        font-size: 0.8rem;
+      }
+      .btn--danger {
+        color: var(--danger);
+      }
+
+      .budget-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 0.85rem 1rem;
+        display: grid;
+        gap: 0.55rem;
+        box-shadow: var(--shadow-sm);
+      }
+      .budget-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.875rem;
+      }
+      .budget-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .select-input {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 0.3rem 0.55rem;
+        background: var(--surface);
+        font-size: 0.85rem;
+      }
+      .progress-track {
+        inline-size: 100%;
+        block-size: 8px;
+        border-radius: 999px;
+        background: var(--surface-muted);
+        overflow: hidden;
+      }
+      .progress-fill {
+        block-size: 100%;
+        background: var(--accent);
+        transition: inline-size 0.25s ease, background-color 0.2s ease;
+      }
+      .budget-card.is-over .progress-fill {
+        background: var(--danger);
+      }
+      .budget-card.is-over .budget-stat {
+        color: var(--danger);
+        font-weight: 600;
+      }
+
+      .goals-section {
+        display: grid;
+        gap: 0.6rem;
+      }
+      .goals-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .goals-header h2 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .goals-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+        gap: 0.65rem;
+      }
+      .goal-pill {
+        --goal-color: #4f46e5;
+        text-align: left;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-inline-start: 4px solid var(--goal-color);
+        border-radius: var(--radius-md);
+        padding: 0.65rem 0.8rem;
+        display: grid;
+        gap: 0.4rem;
+        box-shadow: var(--shadow-sm);
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .goal-pill:hover {
+        background: color-mix(in srgb, var(--goal-color) 5%, var(--surface));
+      }
+      .goal-pill[aria-pressed="true"] {
+        border-color: var(--goal-color);
+        background: color-mix(in srgb, var(--goal-color) 10%, var(--surface));
+      }
+      .goal-pill__title {
+        font-size: 0.88rem;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.4rem;
+      }
+      .goal-pill__meta {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+      .goal-mini-bar {
+        inline-size: 100%;
+        block-size: 5px;
+        border-radius: 999px;
+        background: var(--surface-muted);
+        overflow: hidden;
+      }
+      .goal-mini-bar > span {
+        display: block;
+        block-size: 100%;
+        background: var(--goal-color);
+      }
+
+      .column {
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 0.85rem;
+        display: grid;
+        gap: 0.75rem;
+      }
+      .column__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding-inline: 0.2rem;
+      }
+      .column__title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+      .count-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.12rem 0.5rem;
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+      }
+      .column__time {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+      .task-list {
+        display: grid;
+        gap: 0.65rem;
+        min-block-size: 4rem;
+      }
+      .empty-col {
+        text-align: center;
+        padding: 1.5rem 0.75rem;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        border: 1px dashed var(--border);
+        border-radius: var(--radius-md);
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 0.8rem;
+        display: grid;
+        gap: 0.55rem;
+        box-shadow: var(--shadow-sm);
+      }
+      .card:has(.lock-banner) {
+        border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+        background: color-mix(in srgb, var(--warn) 3%, var(--surface));
+      }
+      .card__top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        align-items: center;
+      }
+      .tag {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.14rem 0.48rem;
+        border-radius: 6px;
+      }
+      .tag--high {
+        background: color-mix(in srgb, var(--danger) 12%, transparent);
+        color: var(--danger);
+      }
+      .tag--medium {
+        background: color-mix(in srgb, var(--warn) 14%, transparent);
+        color: var(--warn);
+      }
+      .tag--low {
+        background: color-mix(in srgb, var(--success) 12%, transparent);
+        color: var(--success);
+      }
+      .tag--goal {
+        --goal-color: #4f46e5;
+        background: color-mix(in srgb, var(--goal-color) 12%, transparent);
+        color: var(--goal-color);
+      }
+      .tag--time {
+        background: var(--surface-muted);
+        color: var(--text-muted);
+        margin-inline-start: auto;
+      }
+      .card__title {
+        font-size: 0.94rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .card--done .card__title {
+        text-decoration: line-through;
+        color: var(--text-muted);
+      }
+      .card__deadline {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+      .lock-banner {
+        font-size: 0.78rem;
+        padding: 0.35rem 0.55rem;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--warn) 12%, transparent);
+        color: #92400e;
+      }
+
+      .card-notes {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        border-top: 1px solid var(--border);
+        padding-top: 0.45rem;
+      }
+      .card-notes summary {
+        cursor: pointer;
+        font-weight: 500;
+        color: var(--accent);
+        user-select: none;
+      }
+      .card-notes p {
+        margin-top: 0.4rem;
+        white-space: pre-line;
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .card__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        padding-top: 0.25rem;
+      }
+
+      dialog {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 0;
+        inline-size: min(92vw, 480px);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow-md);
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.45);
+        backdrop-filter: blur(2px);
+      }
+      .dialog-body {
+        padding: 1.25rem;
+        display: grid;
+        gap: 0.9rem;
+      }
+      .dialog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .dialog-head h2 {
+        font-size: 1.1rem;
+      }
+      .field {
+        display: grid;
+        gap: 0.35rem;
+        font-size: 0.86rem;
+      }
+      .field label {
+        font-weight: 600;
+      }
+      .field input, .field select, .field textarea {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 0.5rem 0.65rem;
+        background: var(--surface);
+      }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem;
+      }
+      .dialog-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: 0.35rem;
+      }
+      .toast {
+        position: fixed;
+        inset-block-end: 1rem;
+        inset-inline-end: 1rem;
+        background: var(--text);
+        color: #fff;
+        padding: 0.65rem 1rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.85rem;
+        box-shadow: var(--shadow-md);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      .toast.is-visible {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-grid">
+      <div class="brand">
+        <h1>FocusBoard</h1>
+        <span class="brand-badge">Цели + День</span>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn" id="undoBtn" disabled>↶ Отменить</button>
+        <button type="button" class="btn" id="redoBtn" disabled>↷ Повторить</button>
+        <button type="button" class="btn" id="autoPlanBtn">⚡ Собрать план на день</button>
+        <button type="button" class="btn btn--primary" id="openTaskModalBtn">+ Задача</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="budget-card" id="budgetCard" aria-label="Бюджет времени на сегодня">
+      <div class="budget-top">
+        <div class="budget-controls">
+          <label for="budgetSelect"><strong>Бюджет на сегодня:</strong></label>
+          <select id="budgetSelect" class="select-input">
+            <option value="120">2 ч (120 мин)</option>
+            <option value="180">3 ч (180 мин)</option>
+            <option value="240" selected>4 ч (240 мин)</option>
+            <option value="360">6 ч (360 мин)</option>
+            <option value="480">8 ч (480 мин)</option>
+          </select>
+        </div>
+        <output id="budgetOutput" class="budget-stat">Запланировано: 2 ч из 4 ч (50%)</output>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="budgetFill" style="inline-size: 50%"></div>
+      </div>
+    </section>
+
+    <section class="goals-section" aria-label="Глобальные цели">
+      <div class="goals-header">
+        <h2>Глобальные цели (прогресс считается в часах по закрытым задачам)</h2>
+        <button type="button" class="btn btn--sm" id="resetGoalFilterBtn" hidden>Показать все цели</button>
+      </div>
+      <div class="goals-strip" id="goalsStrip">
+        <button type="button" class="goal-pill" style="--goal-color: #4f46e5" aria-pressed="false" data-goal-id="g-en">
+          <div class="goal-pill__title"><span>Изучить английский (B2)</span><span>18%</span></div>
+          <div class="goal-pill__meta">14.5 ч из 80 ч</div>
+          <div class="goal-mini-bar"><span style="inline-size: 18%"></span></div>
+        </button>
+        <button type="button" class="goal-pill" style="--goal-color: #0891b2" aria-pressed="false" data-goal-id="g-fe">
+          <div class="goal-pill__title"><span>Middle Frontend + React/TS</span><span>32%</span></div>
+          <div class="goal-pill__meta">19 ч из 60 ч</div>
+          <div class="goal-mini-bar"><span style="inline-size: 32%"></span></div>
+        </button>
+        <button type="button" class="goal-pill" style="--goal-color: #059669" aria-pressed="false" data-goal-id="g-pet">
+          <div class="goal-pill__title"><span>Пет-проект на Capacitor</span><span>16%</span></div>
+          <div class="goal-pill__meta">6.5 ч из 40 ч</div>
+          <div class="goal-mini-bar"><span style="inline-size: 16%"></span></div>
+        </button>
+        <button type="button" class="goal-pill" style="--goal-color: #d97706" aria-pressed="false" data-goal-id="g-fit">
+          <div class="goal-pill__title"><span>Спорт и спина без боли</span><span>22 ч</span></div>
+          <div class="goal-pill__meta">Вложено: 22 ч</div>
+          <div class="goal-mini-bar"><span style="inline-size: 100%"></span></div>
+        </button>
+        <button type="button" class="goal-pill" style="--goal-color: #9333ea" aria-pressed="false" data-goal-id="g-read">
+          <div class="goal-pill__title"><span>Техническая литература</span><span>28%</span></div>
+          <div class="goal-pill__meta">7 ч из 25 ч</div>
+          <div class="goal-mini-bar"><span style="inline-size: 28%"></span></div>
+        </button>
+      </div>
+    </section>
+
+    <section class="board" aria-label="Доска задач">
+      <section class="column" aria-labelledby="col-backlog-title">
+        <div class="column__head">
+          <h2 class="column__title" id="col-backlog-title">Бэклог <span class="count-badge" id="count-backlog">3</span></h2>
+          <span class="column__time" id="time-backlog">3.5 ч</span>
+        </div>
+        <div class="task-list" id="list-backlog"></div>
+      </section>
+
+      <section class="column" aria-labelledby="col-today-title">
+        <div class="column__head">
+          <h2 class="column__title" id="col-today-title">План на сегодня <span class="count-badge" id="count-today">2</span></h2>
+          <span class="column__time" id="time-today">2 ч</span>
+        </div>
+        <div class="task-list" id="list-today"></div>
+      </section>
+
+      <section class="column" aria-labelledby="col-done-title">
+        <div class="column__head">
+          <h2 class="column__title" id="col-done-title">Готово <span class="count-badge" id="count-done">1</span></h2>
+          <span class="column__time" id="time-done">1 ч</span>
+        </div>
+        <div class="task-list" id="list-done"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="taskDialog">
+    <form method="dialog" class="dialog-body" id="taskForm">
+      <div class="dialog-head">
+        <h2>Новая задача</h2>
+        <button type="submit" formnovalidate class="btn btn--sm" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="taskTitle">Название задачи *</label>
+        <input id="taskTitle" name="title" type="text" required minlength="3" maxlength="80" placeholder="Например: Разобрать 20 глаголов и составить примеры" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="taskDuration">Оценка времени</label>
+          <select id="taskDuration" name="duration">
+            <option value="15">15 мин (0.25 ч)</option>
+            <option value="30">30 мин (0.5 ч)</option>
+            <option value="60" selected>1 час</option>
+            <option value="120">2 часа</option>
+            <option value="240">4 часа</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="taskPriority">Приоритет</label>
+          <select id="taskPriority" name="priority">
+            <option value="high">Высокий</option>
+            <option value="medium" selected>Средний</option>
+            <option value="low">Низкий</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="taskGoal">Глобальная цель</label>
+          <select id="taskGoal" name="goalId"></select>
+        </div>
+
+        <div class="field">
+          <label for="taskDeadline">Дедлайн</label>
+          <input id="taskDeadline" name="deadline" type="date" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="taskBlocker">Зависит от задачи (блокер)</label>
+        <select id="taskBlocker" name="blockedById"></select>
+      </div>
+
+      <div class="field">
+        <label for="taskNotes">Подробности / заметка (необязательно)</label>
+        <textarea id="taskNotes" name="notes" rows="3" maxlength="400" placeholder="Ссылки, тезисы или мини-чеклист для выполнения"></textarea>
+      </div>
+
+      <div class="dialog-foot">
+        <button type="button" class="btn" id="cancelDialogBtn">Отмена</button>
+        <button type="submit" class="btn btn--primary">Создать задачу</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const GOALS = [
+      { id: 'g-en', title: 'Изучить английский (B2)', color: '#4f46e5', targetHours: 80, baseHours: 14.5 },
+      { id: 'g-fe', title: 'Middle Frontend + React/TS', color: '#0891b2', targetHours: 60, baseHours: 18 },
+      { id: 'g-pet', title: 'Пет-проект на Capacitor', color: '#059669', targetHours: 40, baseHours: 6.5 },
+      { id: 'g-fit', title: 'Спорт и спина без боли', color: '#d97706', targetHours: null, baseHours: 22 },
+      { id: 'g-read', title: 'Техническая литература', color: '#9333ea', targetHours: 25, baseHours: 7 }
+    ];
+
+    const INITIAL_TASKS = [
+      {
+        id: 't-1',
+        title: 'Спроектировать типы и type guards для FocusBoard',
+        duration: 60,
+        priority: 'high',
+        deadline: '2026-12-18',
+        status: 'done',
+        goalId: 'g-fe',
+        blockedById: null,
+        notes: '1. Описать union для статусов и приоритетов.\n2. Написать проверку JSON при чтении из localStorage.'
+      },
+      {
+        id: 't-2',
+        title: 'Написать алгоритм поиска циклов зависимостей (hasCycle)',
+        duration: 60,
+        priority: 'high',
+        deadline: '2026-12-19',
+        status: 'today',
+        goalId: 'g-fe',
+        blockedById: null,
+        notes: 'Обход в глубину от candidateBlocker вверх по цепочке blockedById. Покрыть тестами на Vitest.'
+      },
+      {
+        id: 't-3',
+        title: 'Собрать стор Undo / Redo и подключить адаптер хранения',
+        duration: 120,
+        priority: 'high',
+        deadline: '2026-12-20',
+        status: 'backlog',
+        goalId: 'g-pet',
+        blockedById: 't-2',
+        notes: 'Разделить past / present / future, ограничить глубину стека 20 шагами.'
+      },
+      {
+        id: 't-4',
+        title: 'Пройти урок по Conditionals и выписать 15 фраз',
+        duration: 60,
+        priority: 'medium',
+        deadline: '2026-12-19',
+        status: 'today',
+        goalId: 'g-en',
+        blockedById: null,
+        notes: 'Повторить 2nd и 3rd Conditional, озвучить вслух 10 примеров.'
+      },
+      {
+        id: 't-5',
+        title: 'Силовая разминка и растяжка грудного отдела',
+        duration: 30,
+        priority: 'medium',
+        deadline: null,
+        status: 'backlog',
+        goalId: 'g-fit',
+        blockedById: null,
+        notes: '3 круга: планка, лодочка, растяжка у стены.'
+      },
+      {
+        id: 't-6',
+        title: 'Глава про Event Loop и микротаски + 5 задачек',
+        duration: 60,
+        priority: 'low',
+        deadline: '2026-12-22',
+        status: 'backlog',
+        goalId: 'g-read',
+        blockedById: null,
+        notes: ''
+      }
+    ];
+
+    function cloneData(val) {
+      return JSON.parse(JSON.stringify(val));
+    }
+
+    let state = {
+      past: [],
+      present: {
+        budget: 240,
+        tasks: cloneData(INITIAL_TASKS)
+      },
+      future: [],
+      activeGoalId: null
+    };
+
+    const priorityWeight = { high: 3, medium: 2, low: 1 };
+
+    function formatHours(minutes) {
+      const hours = Math.round((minutes / 60) * 10) / 10;
+      return `${hours} ч`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('is-visible');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+    }
+
+    function commit(nextPresent) {
+      state.past.push(cloneData(state.present));
+      if (state.past.length > 20) state.past.shift();
+      state.present = nextPresent;
+      state.future = [];
+      render();
+    }
+
+    function undo() {
+      if (!state.past.length) return;
+      state.future.push(cloneData(state.present));
+      state.present = state.past.pop();
+      render();
+      showToast('Действие отменено');
+    }
+
+    function redo() {
+      if (!state.future.length) return;
+      state.past.push(cloneData(state.present));
+      state.present = state.future.pop();
+      render();
+      showToast('Действие возвращено');
+    }
+
+    function isTaskBlocked(task, tasks) {
+      if (!task.blockedById) return null;
+      const blocker = tasks.find((t) => t.id === task.blockedById);
+      if (!blocker || blocker.status === 'done') return null;
+      return blocker;
+    }
+
+    function autoPlanDay() {
+      const { budget, tasks } = state.present;
+      const used = tasks
+        .filter((t) => t.status === 'today')
+        .reduce((acc, t) => acc + t.duration, 0);
+      let remaining = budget - used;
+
+      if (remaining <= 0) {
+        showToast('Свободного бюджета на сегодня не осталось');
+        return;
+      }
+
+      const candidates = tasks
+        .filter((t) => t.status === 'backlog')
+        .sort((a, b) => {
+          const goalBonusA = state.activeGoalId && a.goalId === state.activeGoalId ? 1 : 0;
+          const goalBonusB = state.activeGoalId && b.goalId === state.activeGoalId ? 1 : 0;
+          if (goalBonusB !== goalBonusA) return goalBonusB - goalBonusA;
+          if (priorityWeight[b.priority] !== priorityWeight[a.priority]) {
+            return priorityWeight[b.priority] - priorityWeight[a.priority];
+          }
+          if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline);
+          if (a.deadline) return -1;
+          if (b.deadline) return 1;
+          return a.duration - b.duration;
+        });
+
+      const nextTasks = cloneData(tasks);
+      let pickedCount = 0;
+
+      for (const cand of candidates) {
+        const current = nextTasks.find((t) => t.id === cand.id);
+        if (!current || current.status !== 'backlog') continue;
+        if (current.duration > remaining) continue;
+
+        const blocker = current.blockedById
+          ? nextTasks.find((t) => t.id === current.blockedById)
+          : null;
+
+        if (blocker && blocker.status !== 'done' && blocker.status !== 'today') {
+          if (blocker.status === 'backlog' && blocker.duration + current.duration <= remaining) {
+            blocker.status = 'today';
+            current.status = 'today';
+            remaining -= blocker.duration + current.duration;
+            pickedCount += 2;
+          }
+          continue;
+        }
+
+        current.status = 'today';
+        remaining -= current.duration;
+        pickedCount += 1;
+      }
+
+      if (pickedCount === 0) {
+        showToast('Подходящих задач под остаток времени не нашлось');
+        return;
+      }
+
+      commit({ budget, tasks: nextTasks });
+      showToast(`Добавлено в план дня: ${pickedCount}`);
+    }
+
+    function moveTask(id, nextStatus) {
+      const nextTasks = cloneData(state.present.tasks);
+      const target = nextTasks.find((t) => t.id === id);
+      if (!target) return;
+
+      if (nextStatus === 'done' && isTaskBlocked(target, nextTasks)) {
+        showToast('Сначала завершите блокирующую задачу');
+        return;
+      }
+
+      target.status = nextStatus;
+      commit({ budget: state.present.budget, tasks: nextTasks });
+    }
+
+    function deleteTask(id) {
+      const nextTasks = cloneData(state.present.tasks)
+        .filter((t) => t.id !== id)
+        .map((t) => (t.blockedById === id ? { ...t, blockedById: null } : t));
+      commit({ budget: state.present.budget, tasks: nextTasks });
+      showToast('Задача удалена');
+    }
+
+    function render() {
+      const { budget, tasks } = state.present;
+
+      document.getElementById('undoBtn').disabled = state.past.length === 0;
+      document.getElementById('redoBtn').disabled = state.future.length === 0;
+      document.getElementById('budgetSelect').value = String(budget);
+
+      const todayMinutes = tasks
+        .filter((t) => t.status === 'today')
+        .reduce((sum, t) => sum + t.duration, 0);
+      const pct = Math.min(100, Math.round((todayMinutes / budget) * 100));
+      const budgetCard = document.getElementById('budgetCard');
+      budgetCard.classList.toggle('is-over', todayMinutes > budget);
+      document.getElementById('budgetFill').style.inlineSize = `${pct}%`;
+      document.getElementById('budgetOutput').textContent =
+        `Запланировано: ${formatHours(todayMinutes)} из ${formatHours(budget)} (${pct}%)`;
+
+      const goalsStrip = document.getElementById('goalsStrip');
+      const resetGoalBtn = document.getElementById('resetGoalFilterBtn');
+      resetGoalBtn.hidden = state.activeGoalId === null;
+
+      goalsStrip.innerHTML = GOALS.map((goal) => {
+        const doneMinutes = tasks
+          .filter((t) => t.goalId === goal.id && t.status === 'done')
+          .reduce((sum, t) => sum + t.duration, 0);
+        const totalHours = Math.round((goal.baseHours + doneMinutes / 60) * 10) / 10;
+        const active = state.activeGoalId === goal.id;
+        const progressPct = goal.targetHours
+          ? Math.min(100, Math.round((totalHours / goal.targetHours) * 100))
+          : 100;
+
+        return `
+          <button type="button" class="goal-pill" style="--goal-color: ${goal.color}"
+            aria-pressed="${active}" data-goal-id="${goal.id}">
+            <div class="goal-pill__title">
+              <span>${goal.title}</span>
+              <span>${goal.targetHours ? `${progressPct}%` : `${totalHours} ч`}</span>
+            </div>
+            <div class="goal-pill__meta">
+              ${goal.targetHours ? `${totalHours} ч из ${goal.targetHours} ч` : `Вложено: ${totalHours} ч`}
+            </div>
+            <div class="goal-mini-bar"><span style="inline-size: ${progressPct}%"></span></div>
+          </button>
+        `;
+      }).join('');
+
+      goalsStrip.querySelectorAll('[data-goal-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const gid = btn.getAttribute('data-goal-id');
+          state.activeGoalId = state.activeGoalId === gid ? null : gid;
+          render();
+        });
+      });
+
+      const visibleTasks = state.activeGoalId
+        ? tasks.filter((t) => t.goalId === state.activeGoalId)
+        : tasks;
+
+      for (const status of ['backlog', 'today', 'done']) {
+        const colTasks = visibleTasks.filter((t) => t.status === status);
+        const colMinutes = colTasks.reduce((sum, t) => sum + t.duration, 0);
+        document.getElementById(`count-${status}`).textContent = String(colTasks.length);
+        document.getElementById(`time-${status}`).textContent = formatHours(colMinutes);
+
+        const listEl = document.getElementById(`list-${status}`);
+        if (!colTasks.length) {
+          listEl.innerHTML = `<div class="empty-col">Нет задач в этой колонке</div>`;
+          continue;
+        }
+
+        listEl.innerHTML = colTasks.map((task) => {
+          const goal = GOALS.find((g) => g.id === task.goalId);
+          const blocker = isTaskBlocked(task, tasks);
+          const prioLabel = { high: 'Высокий', medium: 'Средний', low: 'Низкий' }[task.priority];
+
+          return `
+            <article class="card ${status === 'done' ? 'card--done' : ''}">
+              <div class="card__top">
+                <span class="tag tag--${task.priority}">${prioLabel}</span>
+                ${goal ? `<span class="tag tag--goal" style="--goal-color: ${goal.color}">${goal.title}</span>` : ''}
+                <span class="tag tag--time">${formatHours(task.duration)}</span>
+              </div>
+              <h3 class="card__title">${task.title}</h3>
+              ${task.deadline ? `<div class="card__deadline">Дедлайн: ${task.deadline}</div>` : ''}
+              ${blocker ? `<div class="lock-banner">🔒 Ждёт: ${blocker.title}</div>` : ''}
+              ${task.notes ? `
+                <details class="card-notes">
+                  <summary>Подробности</summary>
+                  <p>${task.notes}</p>
+                </details>
+              ` : ''}
+              <div class="card__actions">
+                ${status !== 'today' ? `<button type="button" class="btn btn--sm" data-move="${task.id}:today">В план дня</button>` : ''}
+                ${status !== 'backlog' ? `<button type="button" class="btn btn--sm" data-move="${task.id}:backlog">В бэклог</button>` : ''}
+                ${status !== 'done' ? `<button type="button" class="btn btn--sm" ${blocker ? 'disabled title="Сначала завершите блокер"' : ''} data-move="${task.id}:done">✓ Готово</button>` : ''}
+                <button type="button" class="btn btn--sm btn--danger" data-del="${task.id}">Удалить</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-move]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [id, st] = btn.getAttribute('data-move').split(':');
+          moveTask(id, st);
+        });
+      });
+
+      document.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          deleteTask(btn.getAttribute('data-del'));
+        });
+      });
+    }
+
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('redoBtn').addEventListener('click', redo);
+    document.getElementById('autoPlanBtn').addEventListener('click', autoPlanDay);
+    document.getElementById('resetGoalFilterBtn').addEventListener('click', () => {
+      state.activeGoalId = null;
+      render();
+    });
+
+    document.getElementById('budgetSelect').addEventListener('change', (e) => {
+      commit({
+        budget: Number(e.target.value),
+        tasks: cloneData(state.present.tasks)
+      });
+    });
+
+    const dialog = document.getElementById('taskDialog');
+    const form = document.getElementById('taskForm');
+
+    document.getElementById('openTaskModalBtn').addEventListener('click', () => {
+      const goalSelect = document.getElementById('taskGoal');
+      goalSelect.innerHTML = `<option value="">Без привязки к цели</option>` +
+        GOALS.map((g) => `<option value="${g.id}" ${state.activeGoalId === g.id ? 'selected' : ''}>${g.title}</option>`).join('');
+
+      const blockerSelect = document.getElementById('taskBlocker');
+      const activeTasks = state.present.tasks.filter((t) => t.status !== 'done');
+      blockerSelect.innerHTML = `<option value="">Нет зависимости</option>` +
+        activeTasks.map((t) => `<option value="${t.id}">${t.title}</option>`).join('');
+
+      form.reset();
+      if (state.activeGoalId) goalSelect.value = state.activeGoalId;
+      dialog.showModal();
+    });
+
+    document.getElementById('cancelDialogBtn').addEventListener('click', () => dialog.close());
+
+    form.addEventListener('submit', (e) => {
+      if (e.submitter && e.submitter.hasAttribute('formnovalidate')) return;
+      e.preventDefault();
+      const fd = new FormData(form);
+      const title = String(fd.get('title') ?? '').trim();
+      if (title.length < 3) return;
+
+      const newTask = {
+        id: `t-${Date.now()}`,
+        title,
+        duration: Number(fd.get('duration') || 60),
+        priority: String(fd.get('priority') || 'medium'),
+        goalId: String(fd.get('goalId') || '') || null,
+        deadline: String(fd.get('deadline') || '') || null,
+        blockedById: String(fd.get('blockedById') || '') || null,
+        notes: String(fd.get('notes') ?? '').trim(),
+        status: 'backlog'
+      };
+
+      commit({
+        budget: state.present.budget,
+        tasks: [newTask, ...cloneData(state.present.tasks)]
+      });
+      dialog.close();
+      showToast('Задача добавлена в бэклог');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
