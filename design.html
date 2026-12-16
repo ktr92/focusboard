@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FocusBoard — Умный планировщик дня с глобальными целями</title>
+  <title>FocusBoard — Каскадный планировщик (Год → Месяц → Неделя → День)</title>
   <style>
     @layer reset, tokens, layout, components;
 
@@ -11,7 +11,7 @@
       *, *::before, *::after {
         box-sizing: border-box;
       }
-      body, h1, h2, h3, p, ul, figure {
+      body, h1, h2, h3, p, ul {
         margin: 0;
       }
       button, input, select, textarea {
@@ -65,7 +65,7 @@
       }
 
       .container {
-        max-inline-size: 1320px;
+        max-inline-size: 1340px;
         margin-inline: auto;
         padding-inline: clamp(0.75rem, 2vw, 1.5rem);
       }
@@ -73,7 +73,7 @@
       .app-header {
         background: var(--surface);
         border-block-end: 1px solid var(--border);
-        padding-block: 1rem;
+        padding-block: 0.9rem;
         position: sticky;
         top: 0;
         z-index: 10;
@@ -82,7 +82,7 @@
       .header-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: 0.85rem;
         align-items: center;
         justify-content: space-between;
       }
@@ -90,7 +90,7 @@
       .main-content {
         padding-block: 1.25rem 2.5rem;
         display: grid;
-        gap: 1.25rem;
+        gap: 1.15rem;
       }
 
       .board {
@@ -137,11 +137,11 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.4rem;
-        min-block-size: 2.35rem;
-        padding-inline: 0.85rem;
+        gap: 0.35rem;
+        min-block-size: 2.3rem;
+        padding-inline: 0.8rem;
         border-radius: var(--radius-sm);
-        font-size: 0.875rem;
+        font-size: 0.86rem;
         font-weight: 500;
         border: 1px solid var(--border);
         background: var(--surface);
@@ -163,45 +163,63 @@
         background: var(--accent-hover);
       }
       .btn--sm {
-        min-block-size: 1.9rem;
-        padding-inline: 0.6rem;
-        font-size: 0.8rem;
+        min-block-size: 1.85rem;
+        padding-inline: 0.55rem;
+        font-size: 0.78rem;
       }
       .btn--danger {
         color: var(--danger);
       }
 
-      .budget-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        padding: 0.85rem 1rem;
-        display: grid;
-        gap: 0.55rem;
-        box-shadow: var(--shadow-sm);
-      }
-      .budget-top {
+      .horizon-bar {
         display: flex;
         flex-wrap: wrap;
         gap: 0.75rem;
         align-items: center;
         justify-content: space-between;
-        font-size: 0.875rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 0.75rem 1rem;
+        box-shadow: var(--shadow-sm);
       }
-      .budget-controls {
+
+      .tabs {
         display: inline-flex;
+        background: var(--surface-muted);
+        padding: 0.25rem;
+        border-radius: var(--radius-sm);
+        gap: 0.2rem;
+      }
+      .tab-btn {
+        padding: 0.4rem 0.95rem;
+        border-radius: 6px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .tab-btn[aria-selected="true"] {
+        background: var(--surface);
+        color: var(--accent);
+        box-shadow: var(--shadow-sm);
+      }
+
+      .budget-box {
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.65rem;
+        font-size: 0.86rem;
       }
       .select-input {
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
         padding: 0.3rem 0.55rem;
         background: var(--surface);
-        font-size: 0.85rem;
+        font-size: 0.84rem;
       }
-      .progress-track {
-        inline-size: 100%;
+      .progress-wrap {
+        inline-size: 160px;
         block-size: 8px;
         border-radius: 999px;
         background: var(--surface-muted);
@@ -212,17 +230,17 @@
         background: var(--accent);
         transition: inline-size 0.25s ease, background-color 0.2s ease;
       }
-      .budget-card.is-over .progress-fill {
+      .budget-box.is-over .progress-fill {
         background: var(--danger);
       }
-      .budget-card.is-over .budget-stat {
+      .budget-box.is-over output {
         color: var(--danger);
         font-weight: 600;
       }
 
       .goals-section {
         display: grid;
-        gap: 0.6rem;
+        gap: 0.55rem;
       }
       .goals-header {
         display: flex;
@@ -231,7 +249,7 @@
         gap: 0.5rem;
       }
       .goals-header h2 {
-        font-size: 0.95rem;
+        font-size: 0.9rem;
         font-weight: 600;
         color: var(--text-muted);
       }
@@ -247,11 +265,10 @@
         border: 1px solid var(--border);
         border-inline-start: 4px solid var(--goal-color);
         border-radius: var(--radius-md);
-        padding: 0.65rem 0.8rem;
+        padding: 0.6rem 0.8rem;
         display: grid;
-        gap: 0.4rem;
+        gap: 0.35rem;
         box-shadow: var(--shadow-sm);
-        transition: border-color 0.15s ease, background-color 0.15s ease;
       }
       .goal-pill:hover {
         background: color-mix(in srgb, var(--goal-color) 5%, var(--surface));
@@ -261,14 +278,14 @@
         background: color-mix(in srgb, var(--goal-color) 10%, var(--surface));
       }
       .goal-pill__title {
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         font-weight: 600;
         display: flex;
         justify-content: space-between;
         gap: 0.4rem;
       }
       .goal-pill__meta {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         color: var(--text-muted);
       }
       .goal-mini-bar {
@@ -300,14 +317,14 @@
         padding-inline: 0.2rem;
       }
       .column__title {
-        font-size: 0.95rem;
+        font-size: 0.94rem;
         font-weight: 700;
         display: flex;
         align-items: center;
         gap: 0.45rem;
       }
       .count-badge {
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 600;
         padding: 0.12rem 0.5rem;
         border-radius: 999px;
@@ -340,7 +357,7 @@
         border-radius: var(--radius-md);
         padding: 0.8rem;
         display: grid;
-        gap: 0.55rem;
+        gap: 0.5rem;
         box-shadow: var(--shadow-sm);
       }
       .card:has(.lock-banner) {
@@ -356,7 +373,7 @@
       .tag {
         font-size: 0.72rem;
         font-weight: 600;
-        padding: 0.14rem 0.48rem;
+        padding: 0.14rem 0.46rem;
         border-radius: 6px;
       }
       .tag--high {
@@ -376,13 +393,17 @@
         background: color-mix(in srgb, var(--goal-color) 12%, transparent);
         color: var(--goal-color);
       }
+      .tag--horizon {
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+        color: var(--accent);
+      }
       .tag--time {
         background: var(--surface-muted);
         color: var(--text-muted);
         margin-inline-start: auto;
       }
       .card__title {
-        font-size: 0.94rem;
+        font-size: 0.93rem;
         font-weight: 600;
         line-height: 1.35;
       }
@@ -391,11 +412,11 @@
         color: var(--text-muted);
       }
       .card__deadline {
-        font-size: 0.78rem;
+        font-size: 0.77rem;
         color: var(--text-muted);
       }
       .lock-banner {
-        font-size: 0.78rem;
+        font-size: 0.77rem;
         padding: 0.35rem 0.55rem;
         border-radius: 6px;
         background: color-mix(in srgb, var(--warn) 12%, transparent);
@@ -403,10 +424,10 @@
       }
 
       .card-notes {
-        font-size: 0.82rem;
+        font-size: 0.81rem;
         color: var(--text-muted);
         border-top: 1px solid var(--border);
-        padding-top: 0.45rem;
+        padding-top: 0.4rem;
       }
       .card-notes summary {
         cursor: pointer;
@@ -415,10 +436,9 @@
         user-select: none;
       }
       .card-notes p {
-        margin-top: 0.4rem;
+        margin-top: 0.35rem;
         white-space: pre-line;
         color: var(--text);
-        line-height: 1.45;
       }
 
       .card__actions {
@@ -444,7 +464,7 @@
       .dialog-body {
         padding: 1.25rem;
         display: grid;
-        gap: 0.9rem;
+        gap: 0.85rem;
       }
       .dialog-head {
         display: flex;
@@ -452,12 +472,12 @@
         justify-content: space-between;
       }
       .dialog-head h2 {
-        font-size: 1.1rem;
+        font-size: 1.08rem;
       }
       .field {
         display: grid;
-        gap: 0.35rem;
-        font-size: 0.86rem;
+        gap: 0.3rem;
+        font-size: 0.85rem;
       }
       .field label {
         font-weight: 600;
@@ -465,7 +485,7 @@
       .field input, .field select, .field textarea {
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
-        padding: 0.5rem 0.65rem;
+        padding: 0.48rem 0.65rem;
         background: var(--surface);
       }
       .field-row {
@@ -477,7 +497,7 @@
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
-        margin-top: 0.35rem;
+        margin-top: 0.3rem;
       }
       .toast {
         position: fixed;
@@ -504,92 +524,64 @@
     <div class="container header-grid">
       <div class="brand">
         <h1>FocusBoard</h1>
-        <span class="brand-badge">Цели + День</span>
+        <span class="brand-badge">Год → Месяц → Неделя → День</span>
       </div>
       <div class="toolbar">
         <button type="button" class="btn" id="undoBtn" disabled>↶ Отменить</button>
         <button type="button" class="btn" id="redoBtn" disabled>↷ Повторить</button>
-        <button type="button" class="btn" id="autoPlanBtn">⚡ Собрать план на день</button>
+        <button type="button" class="btn" id="autoPlanBtn">⚡ Автоподбор</button>
         <button type="button" class="btn btn--primary" id="openTaskModalBtn">+ Задача</button>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <section class="budget-card" id="budgetCard" aria-label="Бюджет времени на сегодня">
-      <div class="budget-top">
-        <div class="budget-controls">
-          <label for="budgetSelect"><strong>Бюджет на сегодня:</strong></label>
-          <select id="budgetSelect" class="select-input">
-            <option value="120">2 ч (120 мин)</option>
-            <option value="180">3 ч (180 мин)</option>
-            <option value="240" selected>4 ч (240 мин)</option>
-            <option value="360">6 ч (360 мин)</option>
-            <option value="480">8 ч (480 мин)</option>
-          </select>
-        </div>
-        <output id="budgetOutput" class="budget-stat">Запланировано: 2 ч из 4 ч (50%)</output>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="budgetFill" style="inline-size: 50%"></div>
-      </div>
-    </section>
-
-    <section class="goals-section" aria-label="Глобальные цели">
+    <section class="goals-section" aria-label="Глобальные цели года">
       <div class="goals-header">
-        <h2>Глобальные цели (прогресс считается в часах по закрытым задачам)</h2>
+        <h2>Глобальные цели года (прогресс считается в часах по закрытым задачам)</h2>
         <button type="button" class="btn btn--sm" id="resetGoalFilterBtn" hidden>Показать все цели</button>
       </div>
-      <div class="goals-strip" id="goalsStrip">
-        <button type="button" class="goal-pill" style="--goal-color: #4f46e5" aria-pressed="false" data-goal-id="g-en">
-          <div class="goal-pill__title"><span>Изучить английский (B2)</span><span>18%</span></div>
-          <div class="goal-pill__meta">14.5 ч из 80 ч</div>
-          <div class="goal-mini-bar"><span style="inline-size: 18%"></span></div>
-        </button>
-        <button type="button" class="goal-pill" style="--goal-color: #0891b2" aria-pressed="false" data-goal-id="g-fe">
-          <div class="goal-pill__title"><span>Middle Frontend + React/TS</span><span>32%</span></div>
-          <div class="goal-pill__meta">19 ч из 60 ч</div>
-          <div class="goal-mini-bar"><span style="inline-size: 32%"></span></div>
-        </button>
-        <button type="button" class="goal-pill" style="--goal-color: #059669" aria-pressed="false" data-goal-id="g-pet">
-          <div class="goal-pill__title"><span>Пет-проект на Capacitor</span><span>16%</span></div>
-          <div class="goal-pill__meta">6.5 ч из 40 ч</div>
-          <div class="goal-mini-bar"><span style="inline-size: 16%"></span></div>
-        </button>
-        <button type="button" class="goal-pill" style="--goal-color: #d97706" aria-pressed="false" data-goal-id="g-fit">
-          <div class="goal-pill__title"><span>Спорт и спина без боли</span><span>22 ч</span></div>
-          <div class="goal-pill__meta">Вложено: 22 ч</div>
-          <div class="goal-mini-bar"><span style="inline-size: 100%"></span></div>
-        </button>
-        <button type="button" class="goal-pill" style="--goal-color: #9333ea" aria-pressed="false" data-goal-id="g-read">
-          <div class="goal-pill__title"><span>Техническая литература</span><span>28%</span></div>
-          <div class="goal-pill__meta">7 ч из 25 ч</div>
-          <div class="goal-mini-bar"><span style="inline-size: 28%"></span></div>
-        </button>
+      <div class="goals-strip" id="goalsStrip"></div>
+    </section>
+
+    <section class="horizon-bar" aria-label="Выбор масштаба планирования и бюджета">
+      <div class="tabs" role="tablist" aria-label="Горизонт планирования">
+        <button type="button" class="tab-btn" role="tab" aria-selected="true" data-view="today">День</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="week">Неделя</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="month">Месяц</button>
+      </div>
+
+      <div class="budget-box" id="budgetBox">
+        <label for="budgetSelect"><strong id="budgetLabel">Бюджет дня:</strong></label>
+        <select id="budgetSelect" class="select-input"></select>
+        <div class="progress-wrap">
+          <div class="progress-fill" id="budgetFill" style="inline-size: 0%"></div>
+        </div>
+        <output id="budgetOutput">0 ч из 4 ч</output>
       </div>
     </section>
 
     <section class="board" aria-label="Доска задач">
-      <section class="column" aria-labelledby="col-backlog-title">
+      <section class="column">
         <div class="column__head">
-          <h2 class="column__title" id="col-backlog-title">Бэклог <span class="count-badge" id="count-backlog">3</span></h2>
-          <span class="column__time" id="time-backlog">3.5 ч</span>
+          <h2 class="column__title"><span id="sourceColTitle">Пул недели и бэклог</span> <span class="count-badge" id="count-source">0</span></h2>
+          <span class="column__time" id="time-source">0 ч</span>
         </div>
-        <div class="task-list" id="list-backlog"></div>
+        <div class="task-list" id="list-source"></div>
       </section>
 
-      <section class="column" aria-labelledby="col-today-title">
+      <section class="column">
         <div class="column__head">
-          <h2 class="column__title" id="col-today-title">План на сегодня <span class="count-badge" id="count-today">2</span></h2>
-          <span class="column__time" id="time-today">2 ч</span>
+          <h2 class="column__title"><span id="activeColTitle">План на сегодня</span> <span class="count-badge" id="count-active">0</span></h2>
+          <span class="column__time" id="time-active">0 ч</span>
         </div>
-        <div class="task-list" id="list-today"></div>
+        <div class="task-list" id="list-active"></div>
       </section>
 
-      <section class="column" aria-labelledby="col-done-title">
+      <section class="column">
         <div class="column__head">
-          <h2 class="column__title" id="col-done-title">Готово <span class="count-badge" id="count-done">1</span></h2>
-          <span class="column__time" id="time-done">1 ч</span>
+          <h2 class="column__title">Готово <span class="count-badge" id="count-done">0</span></h2>
+          <span class="column__time" id="time-done">0 ч</span>
         </div>
         <div class="task-list" id="list-done"></div>
       </section>
@@ -605,7 +597,7 @@
 
       <div class="field">
         <label for="taskTitle">Название задачи *</label>
-        <input id="taskTitle" name="title" type="text" required minlength="3" maxlength="80" placeholder="Например: Разобрать 20 глаголов и составить примеры" />
+        <input id="taskTitle" name="title" type="text" required minlength="3" maxlength="80" placeholder="Например: Подключить SupabaseAdapter для задач" />
       </div>
 
       <div class="field-row">
@@ -617,9 +609,22 @@
             <option value="60" selected>1 час</option>
             <option value="120">2 часа</option>
             <option value="240">4 часа</option>
+            <option value="360">6 часов (крупная)</option>
           </select>
         </div>
 
+        <div class="field">
+          <label for="taskHorizon">Горизонт</label>
+          <select id="taskHorizon" name="horizon">
+            <option value="today">Сегодня</option>
+            <option value="week">На этой неделе</option>
+            <option value="month">В этом месяце</option>
+            <option value="backlog" selected>Бэклог</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
         <div class="field">
           <label for="taskPriority">Приоритет</label>
           <select id="taskPriority" name="priority">
@@ -628,28 +633,28 @@
             <option value="low">Низкий</option>
           </select>
         </div>
+
+        <div class="field">
+          <label for="taskGoal">Цель года</label>
+          <select id="taskGoal" name="goalId"></select>
+        </div>
       </div>
 
       <div class="field-row">
         <div class="field">
-          <label for="taskGoal">Глобальная цель</label>
-          <select id="taskGoal" name="goalId"></select>
-        </div>
-
-        <div class="field">
           <label for="taskDeadline">Дедлайн</label>
           <input id="taskDeadline" name="deadline" type="date" />
         </div>
+
+        <div class="field">
+          <label for="taskBlocker">Блокер (ждёт задачу)</label>
+          <select id="taskBlocker" name="blockedById"></select>
+        </div>
       </div>
 
       <div class="field">
-        <label for="taskBlocker">Зависит от задачи (блокер)</label>
-        <select id="taskBlocker" name="blockedById"></select>
-      </div>
-
-      <div class="field">
-        <label for="taskNotes">Подробности / заметка (необязательно)</label>
-        <textarea id="taskNotes" name="notes" rows="3" maxlength="400" placeholder="Ссылки, тезисы или мини-чеклист для выполнения"></textarea>
+        <label for="taskNotes">Подробности / мини-чеклист</label>
+        <textarea id="taskNotes" name="notes" rows="3" maxlength="400" placeholder="Опциональные заметки"></textarea>
       </div>
 
       <div class="dialog-foot">
@@ -677,10 +682,11 @@
         duration: 60,
         priority: 'high',
         deadline: '2026-12-18',
-        status: 'done',
+        horizon: 'today',
+        completed: true,
         goalId: 'g-fe',
         blockedById: null,
-        notes: '1. Описать union для статусов и приоритетов.\n2. Написать проверку JSON при чтении из localStorage.'
+        notes: 'Описать union для горизонтов, приоритетов и проверку JSON при чтении.'
       },
       {
         id: 't-2',
@@ -688,21 +694,23 @@
         duration: 60,
         priority: 'high',
         deadline: '2026-12-19',
-        status: 'today',
+        horizon: 'today',
+        completed: false,
         goalId: 'g-fe',
         blockedById: null,
-        notes: 'Обход в глубину от candidateBlocker вверх по цепочке blockedById. Покрыть тестами на Vitest.'
+        notes: 'Обход в глубину по blockedById + юнит-тесты Vitest.'
       },
       {
         id: 't-3',
-        title: 'Собрать стор Undo / Redo и подключить адаптер хранения',
+        title: 'Собрать стор Undo / Redo и адаптер хранения',
         duration: 120,
         priority: 'high',
         deadline: '2026-12-20',
-        status: 'backlog',
+        horizon: 'week',
+        completed: false,
         goalId: 'g-pet',
         blockedById: 't-2',
-        notes: 'Разделить past / present / future, ограничить глубину стека 20 шагами.'
+        notes: 'Разделить past / present / future на 20 шагов.'
       },
       {
         id: 't-4',
@@ -710,62 +718,115 @@
         duration: 60,
         priority: 'medium',
         deadline: '2026-12-19',
-        status: 'today',
+        horizon: 'today',
+        completed: false,
         goalId: 'g-en',
         blockedById: null,
-        notes: 'Повторить 2nd и 3rd Conditional, озвучить вслух 10 примеров.'
+        notes: 'Озвучить вслух 10 примеров на 2nd/3rd Conditional.'
       },
       {
         id: 't-5',
+        title: 'Подключить Supabase Auth, таблицы и сборку Capacitor',
+        duration: 360,
+        priority: 'high',
+        deadline: '2026-12-28',
+        horizon: 'month',
+        completed: false,
+        goalId: 'g-pet',
+        blockedById: null,
+        notes: 'Крупная задача месяца — можно нажать «Разбить на шаги» по 2 ч.'
+      },
+      {
+        id: 't-6',
         title: 'Силовая разминка и растяжка грудного отдела',
         duration: 30,
         priority: 'medium',
         deadline: null,
-        status: 'backlog',
+        horizon: 'week',
+        completed: false,
         goalId: 'g-fit',
         blockedById: null,
-        notes: '3 круга: планка, лодочка, растяжка у стены.'
+        notes: '3 круга: планка, лодочка, растяжка.'
       },
       {
-        id: 't-6',
+        id: 't-7',
         title: 'Глава про Event Loop и микротаски + 5 задачек',
         duration: 60,
         priority: 'low',
-        deadline: '2026-12-22',
-        status: 'backlog',
+        deadline: '2026-12-25',
+        horizon: 'backlog',
+        completed: false,
         goalId: 'g-read',
         blockedById: null,
         notes: ''
       }
     ];
 
-    function cloneData(val) {
-      return JSON.parse(JSON.stringify(val));
+    const VIEW_META = {
+      today: {
+        label: 'Бюджет дня:',
+        sourceTitle: 'Пул недели и бэклог',
+        activeTitle: 'План на сегодня',
+        autoBtn: '⚡ Собрать план на день',
+        options: [120, 180, 240, 360, 480],
+        sourceHorizons: ['week', 'month', 'backlog'],
+        includedHorizons: ['today']
+      },
+      week: {
+        label: 'Бюджет недели:',
+        sourceTitle: 'Фокус месяца и бэклог',
+        activeTitle: 'План на неделю',
+        autoBtn: '⚡ Собрать план недели',
+        options: [600, 900, 1200, 1500, 1800],
+        sourceHorizons: ['month', 'backlog'],
+        includedHorizons: ['today', 'week']
+      },
+      month: {
+        label: 'Бюджет месяца:',
+        sourceTitle: 'Весь бэклог',
+        activeTitle: 'Фокус месяца',
+        autoBtn: '⚡ Собрать план месяца',
+        options: [2400, 3600, 4800, 6000],
+        sourceHorizons: ['backlog'],
+        includedHorizons: ['today', 'week', 'month']
+      }
+    };
+
+    const HORIZON_NAMES = {
+      today: 'Сегодня',
+      week: 'Неделя',
+      month: 'Месяц',
+      backlog: 'Бэклог'
+    };
+
+    function cloneData(v) {
+      return JSON.parse(JSON.stringify(v));
     }
 
     let state = {
       past: [],
       present: {
-        budget: 240,
+        budgets: { today: 240, week: 1200, month: 4800 },
         tasks: cloneData(INITIAL_TASKS)
       },
       future: [],
+      view: 'today',
       activeGoalId: null
     };
 
     const priorityWeight = { high: 3, medium: 2, low: 1 };
+    const horizonRank = { today: 4, week: 3, month: 2, backlog: 1 };
 
-    function formatHours(minutes) {
-      const hours = Math.round((minutes / 60) * 10) / 10;
-      return `${hours} ч`;
+    function formatHours(min) {
+      return `${Math.round((min / 60) * 10) / 10} ч`;
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('is-visible');
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('is-visible'), 2400);
     }
 
     function commit(nextPresent) {
@@ -792,140 +853,219 @@
       showToast('Действие возвращено');
     }
 
-    function isTaskBlocked(task, tasks) {
+    function getBlocker(task, tasks) {
       if (!task.blockedById) return null;
-      const blocker = tasks.find((t) => t.id === task.blockedById);
-      if (!blocker || blocker.status === 'done') return null;
-      return blocker;
+      const b = tasks.find((t) => t.id === task.blockedById);
+      return b && !b.completed ? b : null;
     }
 
-    function autoPlanDay() {
-      const { budget, tasks } = state.present;
-      const used = tasks
-        .filter((t) => t.status === 'today')
-        .reduce((acc, t) => acc + t.duration, 0);
-      let remaining = budget - used;
+    function autoPlanCurrentView() {
+      const view = state.view;
+      const meta = VIEW_META[view];
+      const budget = state.present.budgets[view];
+      const tasks = state.present.tasks;
 
+      const used = tasks
+        .filter((t) => !t.completed && meta.includedHorizons.includes(t.horizon))
+        .reduce((acc, t) => acc + t.duration, 0);
+
+      let remaining = budget - used;
       if (remaining <= 0) {
-        showToast('Свободного бюджета на сегодня не осталось');
+        showToast('Свободного бюджета в этом масштабе нет');
         return;
       }
 
       const candidates = tasks
-        .filter((t) => t.status === 'backlog')
+        .filter((t) => !t.completed && meta.sourceHorizons.includes(t.horizon))
         .sort((a, b) => {
-          const goalBonusA = state.activeGoalId && a.goalId === state.activeGoalId ? 1 : 0;
-          const goalBonusB = state.activeGoalId && b.goalId === state.activeGoalId ? 1 : 0;
-          if (goalBonusB !== goalBonusA) return goalBonusB - goalBonusA;
+          const gA = state.activeGoalId && a.goalId === state.activeGoalId ? 1 : 0;
+          const gB = state.activeGoalId && b.goalId === state.activeGoalId ? 1 : 0;
+          if (gB !== gA) return gB - gA;
+          if (horizonRank[b.horizon] !== horizonRank[a.horizon]) {
+            return horizonRank[b.horizon] - horizonRank[a.horizon];
+          }
           if (priorityWeight[b.priority] !== priorityWeight[a.priority]) {
             return priorityWeight[b.priority] - priorityWeight[a.priority];
           }
-          if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline);
-          if (a.deadline) return -1;
-          if (b.deadline) return 1;
           return a.duration - b.duration;
         });
 
       const nextTasks = cloneData(tasks);
-      let pickedCount = 0;
+      let count = 0;
 
       for (const cand of candidates) {
-        const current = nextTasks.find((t) => t.id === cand.id);
-        if (!current || current.status !== 'backlog') continue;
-        if (current.duration > remaining) continue;
+        const cur = nextTasks.find((t) => t.id === cand.id);
+        if (!cur || cur.completed || !meta.sourceHorizons.includes(cur.horizon)) continue;
+        if (cur.duration > remaining) continue;
 
-        const blocker = current.blockedById
-          ? nextTasks.find((t) => t.id === current.blockedById)
-          : null;
-
-        if (blocker && blocker.status !== 'done' && blocker.status !== 'today') {
-          if (blocker.status === 'backlog' && blocker.duration + current.duration <= remaining) {
-            blocker.status = 'today';
-            current.status = 'today';
-            remaining -= blocker.duration + current.duration;
-            pickedCount += 2;
+        const blocker = cur.blockedById ? nextTasks.find((t) => t.id === cur.blockedById) : null;
+        if (blocker && !blocker.completed && !meta.includedHorizons.includes(blocker.horizon)) {
+          if (blocker.duration + cur.duration <= remaining) {
+            blocker.horizon = view;
+            cur.horizon = view;
+            remaining -= blocker.duration + cur.duration;
+            count += 2;
           }
           continue;
         }
 
-        current.status = 'today';
-        remaining -= current.duration;
-        pickedCount += 1;
+        cur.horizon = view;
+        remaining -= cur.duration;
+        count += 1;
       }
 
-      if (pickedCount === 0) {
-        showToast('Подходящих задач под остаток времени не нашлось');
+      if (!count) {
+        showToast('Подходящих задач под остаток бюджета не нашлось');
         return;
       }
 
-      commit({ budget, tasks: nextTasks });
-      showToast(`Добавлено в план дня: ${pickedCount}`);
+      commit({ budgets: { ...state.present.budgets }, tasks: nextTasks });
+      showToast(`Подобрано задач: ${count}`);
     }
 
-    function moveTask(id, nextStatus) {
+    function setTaskHorizon(id, horizon) {
       const nextTasks = cloneData(state.present.tasks);
-      const target = nextTasks.find((t) => t.id === id);
-      if (!target) return;
+      const t = nextTasks.find((x) => x.id === id);
+      if (!t) return;
+      t.horizon = horizon;
+      t.completed = false;
+      commit({ budgets: { ...state.present.budgets }, tasks: nextTasks });
+    }
 
-      if (nextStatus === 'done' && isTaskBlocked(target, nextTasks)) {
+    function toggleComplete(id, completed) {
+      const nextTasks = cloneData(state.present.tasks);
+      const t = nextTasks.find((x) => x.id === id);
+      if (!t) return;
+      if (completed && getBlocker(t, nextTasks)) {
         showToast('Сначала завершите блокирующую задачу');
         return;
       }
+      t.completed = completed;
+      commit({ budgets: { ...state.present.budgets }, tasks: nextTasks });
+    }
 
-      target.status = nextStatus;
-      commit({ budget: state.present.budget, tasks: nextTasks });
+    function splitLargeTask(id) {
+      const nextTasks = cloneData(state.present.tasks);
+      const idx = nextTasks.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+      const orig = nextTasks[idx];
+      const parts = Math.max(2, Math.min(4, Math.round(orig.duration / 120)));
+      const stepDuration = Math.max(30, Math.round(orig.duration / parts / 30) * 30);
+
+      const children = [];
+      let prevId = orig.blockedById;
+      for (let i = 1; i <= parts; i++) {
+        const newId = `t-${Date.now()}-${i}`;
+        children.push({
+          id: newId,
+          title: `${orig.title} — шаг ${i}/${parts}`,
+          duration: stepDuration,
+          priority: orig.priority,
+          deadline: orig.deadline,
+          horizon: orig.horizon === 'month' ? 'week' : 'today',
+          completed: false,
+          goalId: orig.goalId,
+          blockedById: prevId,
+          notes: orig.notes
+        });
+        prevId = newId;
+      }
+
+      nextTasks.splice(idx, 1, ...children);
+      commit({ budgets: { ...state.present.budgets }, tasks: nextTasks });
+      showToast(`Задача разбита на ${parts} последовательных шага`);
     }
 
     function deleteTask(id) {
       const nextTasks = cloneData(state.present.tasks)
         .filter((t) => t.id !== id)
         .map((t) => (t.blockedById === id ? { ...t, blockedById: null } : t));
-      commit({ budget: state.present.budget, tasks: nextTasks });
+      commit({ budgets: { ...state.present.budgets }, tasks: nextTasks });
       showToast('Задача удалена');
     }
 
+    function renderCard(task, allTasks) {
+      const goal = GOALS.find((g) => g.id === task.goalId);
+      const blocker = getBlocker(task, allTasks);
+      const prioLabel = { high: 'Высокий', medium: 'Средний', low: 'Низкий' }[task.priority];
+
+      return `
+        <article class="card ${task.completed ? 'card--done' : ''}">
+          <div class="card__top">
+            <span class="tag tag--${task.priority}">${prioLabel}</span>
+            <span class="tag tag--horizon">${HORIZON_NAMES[task.horizon]}</span>
+            ${goal ? `<span class="tag tag--goal" style="--goal-color: ${goal.color}">${goal.title}</span>` : ''}
+            <span class="tag tag--time">${formatHours(task.duration)}</span>
+          </div>
+          <h3 class="card__title">${task.title}</h3>
+          ${task.deadline ? `<div class="card__deadline">Дедлайн: ${task.deadline}</div>` : ''}
+          ${blocker ? `<div class="lock-banner">🔒 Ждёт: ${blocker.title}</div>` : ''}
+          ${task.notes ? `
+            <details class="card-notes">
+              <summary>Подробности</summary>
+              <p>${task.notes}</p>
+            </details>
+          ` : ''}
+          <div class="card__actions">
+            ${!task.completed && task.horizon !== state.view ? `<button type="button" class="btn btn--sm" data-horizon="${task.id}:${state.view}">В ${HORIZON_NAMES[state.view].toLowerCase()}</button>` : ''}
+            ${!task.completed && task.horizon === state.view ? `<button type="button" class="btn btn--sm" data-horizon="${task.id}:backlog">В бэклог</button>` : ''}
+            ${!task.completed && task.duration >= 240 ? `<button type="button" class="btn btn--sm" data-split="${task.id}">✂ Разбить на шаги</button>` : ''}
+            ${!task.completed ? `<button type="button" class="btn btn--sm" ${blocker ? 'disabled title="Сначала завершите блокер"' : ''} data-done="${task.id}:1">✓ Готово</button>` : `<button type="button" class="btn btn--sm" data-done="${task.id}:0">Вернуть в работу</button>`}
+            <button type="button" class="btn btn--sm btn--danger" data-del="${task.id}">Удалить</button>
+          </div>
+        </article>
+      `;
+    }
+
     function render() {
-      const { budget, tasks } = state.present;
+      const view = state.view;
+      const meta = VIEW_META[view];
+      const { budgets, tasks } = state.present;
+      const budget = budgets[view];
 
       document.getElementById('undoBtn').disabled = state.past.length === 0;
       document.getElementById('redoBtn').disabled = state.future.length === 0;
-      document.getElementById('budgetSelect').value = String(budget);
+      document.getElementById('autoPlanBtn').textContent = meta.autoBtn;
 
-      const todayMinutes = tasks
-        .filter((t) => t.status === 'today')
-        .reduce((sum, t) => sum + t.duration, 0);
-      const pct = Math.min(100, Math.round((todayMinutes / budget) * 100));
-      const budgetCard = document.getElementById('budgetCard');
-      budgetCard.classList.toggle('is-over', todayMinutes > budget);
+      document.querySelectorAll('[data-view]').forEach((tab) => {
+        tab.setAttribute('aria-selected', String(tab.getAttribute('data-view') === view));
+      });
+
+      document.getElementById('budgetLabel').textContent = meta.label;
+      const budgetSelect = document.getElementById('budgetSelect');
+      budgetSelect.innerHTML = meta.options
+        .map((m) => `<option value="${m}" ${m === budget ? 'selected' : ''}>${formatHours(m)} (${m} мин)</option>`)
+        .join('');
+
+      const activePool = tasks.filter((t) => !t.completed && meta.includedHorizons.includes(t.horizon));
+      const usedMin = activePool.reduce((s, t) => s + t.duration, 0);
+      const pct = Math.min(100, Math.round((usedMin / budget) * 100));
+      document.getElementById('budgetBox').classList.toggle('is-over', usedMin > budget);
       document.getElementById('budgetFill').style.inlineSize = `${pct}%`;
-      document.getElementById('budgetOutput').textContent =
-        `Запланировано: ${formatHours(todayMinutes)} из ${formatHours(budget)} (${pct}%)`;
+      document.getElementById('budgetOutput').textContent = `${formatHours(usedMin)} из ${formatHours(budget)} (${pct}%)`;
 
       const goalsStrip = document.getElementById('goalsStrip');
-      const resetGoalBtn = document.getElementById('resetGoalFilterBtn');
-      resetGoalBtn.hidden = state.activeGoalId === null;
+      document.getElementById('resetGoalFilterBtn').hidden = state.activeGoalId === null;
 
       goalsStrip.innerHTML = GOALS.map((goal) => {
-        const doneMinutes = tasks
-          .filter((t) => t.goalId === goal.id && t.status === 'done')
-          .reduce((sum, t) => sum + t.duration, 0);
-        const totalHours = Math.round((goal.baseHours + doneMinutes / 60) * 10) / 10;
+        const doneMin = tasks
+          .filter((t) => t.goalId === goal.id && t.completed)
+          .reduce((s, t) => s + t.duration, 0);
+        const totalHours = Math.round((goal.baseHours + doneMin / 60) * 10) / 10;
         const active = state.activeGoalId === goal.id;
-        const progressPct = goal.targetHours
-          ? Math.min(100, Math.round((totalHours / goal.targetHours) * 100))
-          : 100;
+        const gPct = goal.targetHours ? Math.min(100, Math.round((totalHours / goal.targetHours) * 100)) : 100;
 
         return `
           <button type="button" class="goal-pill" style="--goal-color: ${goal.color}"
             aria-pressed="${active}" data-goal-id="${goal.id}">
             <div class="goal-pill__title">
               <span>${goal.title}</span>
-              <span>${goal.targetHours ? `${progressPct}%` : `${totalHours} ч`}</span>
+              <span>${goal.targetHours ? `${gPct}%` : `${totalHours} ч`}</span>
             </div>
             <div class="goal-pill__meta">
               ${goal.targetHours ? `${totalHours} ч из ${goal.targetHours} ч` : `Вложено: ${totalHours} ч`}
             </div>
-            <div class="goal-mini-bar"><span style="inline-size: ${progressPct}%"></span></div>
+            <div class="goal-mini-bar"><span style="inline-size: ${gPct}%"></span></div>
           </button>
         `;
       }).join('');
@@ -938,71 +1078,64 @@
         });
       });
 
-      const visibleTasks = state.activeGoalId
-        ? tasks.filter((t) => t.goalId === state.activeGoalId)
-        : tasks;
+      const visible = state.activeGoalId ? tasks.filter((t) => t.goalId === state.activeGoalId) : tasks;
 
-      for (const status of ['backlog', 'today', 'done']) {
-        const colTasks = visibleTasks.filter((t) => t.status === status);
-        const colMinutes = colTasks.reduce((sum, t) => sum + t.duration, 0);
-        document.getElementById(`count-${status}`).textContent = String(colTasks.length);
-        document.getElementById(`time-${status}`).textContent = formatHours(colMinutes);
+      const sourceTasks = visible
+        .filter((t) => !t.completed && meta.sourceHorizons.includes(t.horizon))
+        .sort((a, b) => horizonRank[b.horizon] - horizonRank[a.horizon]);
+      const activeTasks = visible
+        .filter((t) => !t.completed && meta.includedHorizons.includes(t.horizon))
+        .sort((a, b) => horizonRank[b.horizon] - horizonRank[a.horizon]);
+      const doneTasks = visible.filter((t) => t.completed);
 
-        const listEl = document.getElementById(`list-${status}`);
-        if (!colTasks.length) {
-          listEl.innerHTML = `<div class="empty-col">Нет задач в этой колонке</div>`;
-          continue;
-        }
+      document.getElementById('sourceColTitle').textContent = meta.sourceTitle;
+      document.getElementById('activeColTitle').textContent = meta.activeTitle;
 
-        listEl.innerHTML = colTasks.map((task) => {
-          const goal = GOALS.find((g) => g.id === task.goalId);
-          const blocker = isTaskBlocked(task, tasks);
-          const prioLabel = { high: 'Высокий', medium: 'Средний', low: 'Низкий' }[task.priority];
+      const cols = [
+        { key: 'source', list: sourceTasks },
+        { key: 'active', list: activeTasks },
+        { key: 'done', list: doneTasks }
+      ];
 
-          return `
-            <article class="card ${status === 'done' ? 'card--done' : ''}">
-              <div class="card__top">
-                <span class="tag tag--${task.priority}">${prioLabel}</span>
-                ${goal ? `<span class="tag tag--goal" style="--goal-color: ${goal.color}">${goal.title}</span>` : ''}
-                <span class="tag tag--time">${formatHours(task.duration)}</span>
-              </div>
-              <h3 class="card__title">${task.title}</h3>
-              ${task.deadline ? `<div class="card__deadline">Дедлайн: ${task.deadline}</div>` : ''}
-              ${blocker ? `<div class="lock-banner">🔒 Ждёт: ${blocker.title}</div>` : ''}
-              ${task.notes ? `
-                <details class="card-notes">
-                  <summary>Подробности</summary>
-                  <p>${task.notes}</p>
-                </details>
-              ` : ''}
-              <div class="card__actions">
-                ${status !== 'today' ? `<button type="button" class="btn btn--sm" data-move="${task.id}:today">В план дня</button>` : ''}
-                ${status !== 'backlog' ? `<button type="button" class="btn btn--sm" data-move="${task.id}:backlog">В бэклог</button>` : ''}
-                ${status !== 'done' ? `<button type="button" class="btn btn--sm" ${blocker ? 'disabled title="Сначала завершите блокер"' : ''} data-move="${task.id}:done">✓ Готово</button>` : ''}
-                <button type="button" class="btn btn--sm btn--danger" data-del="${task.id}">Удалить</button>
-              </div>
-            </article>
-          `;
-        }).join('');
+      for (const c of cols) {
+        document.getElementById(`count-${c.key}`).textContent = String(c.list.length);
+        document.getElementById(`time-${c.key}`).textContent = formatHours(c.list.reduce((s, t) => s + t.duration, 0));
+        const el = document.getElementById(`list-${c.key}`);
+        el.innerHTML = c.list.length
+          ? c.list.map((t) => renderCard(t, tasks)).join('')
+          : `<div class="empty-col">Нет задач в этой колонке</div>`;
       }
 
-      document.querySelectorAll('[data-move]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const [id, st] = btn.getAttribute('data-move').split(':');
-          moveTask(id, st);
+      document.querySelectorAll('[data-horizon]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [id, h] = b.getAttribute('data-horizon').split(':');
+          setTaskHorizon(id, h);
         });
       });
-
-      document.querySelectorAll('[data-del]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          deleteTask(btn.getAttribute('data-del'));
+      document.querySelectorAll('[data-done]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [id, flag] = b.getAttribute('data-done').split(':');
+          toggleComplete(id, flag === '1');
         });
+      });
+      document.querySelectorAll('[data-split]').forEach((b) => {
+        b.addEventListener('click', () => splitLargeTask(b.getAttribute('data-split')));
+      });
+      document.querySelectorAll('[data-del]').forEach((b) => {
+        b.addEventListener('click', () => deleteTask(b.getAttribute('data-del')));
       });
     }
 
+    document.querySelectorAll('[data-view]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.view = tab.getAttribute('data-view');
+        render();
+      });
+    });
+
     document.getElementById('undoBtn').addEventListener('click', undo);
     document.getElementById('redoBtn').addEventListener('click', redo);
-    document.getElementById('autoPlanBtn').addEventListener('click', autoPlanDay);
+    document.getElementById('autoPlanBtn').addEventListener('click', autoPlanCurrentView);
     document.getElementById('resetGoalFilterBtn').addEventListener('click', () => {
       state.activeGoalId = null;
       render();
@@ -1010,7 +1143,7 @@
 
     document.getElementById('budgetSelect').addEventListener('change', (e) => {
       commit({
-        budget: Number(e.target.value),
+        budgets: { ...state.present.budgets, [state.view]: Number(e.target.value) },
         tasks: cloneData(state.present.tasks)
       });
     });
@@ -1024,11 +1157,12 @@
         GOALS.map((g) => `<option value="${g.id}" ${state.activeGoalId === g.id ? 'selected' : ''}>${g.title}</option>`).join('');
 
       const blockerSelect = document.getElementById('taskBlocker');
-      const activeTasks = state.present.tasks.filter((t) => t.status !== 'done');
+      const activeTasks = state.present.tasks.filter((t) => !t.completed);
       blockerSelect.innerHTML = `<option value="">Нет зависимости</option>` +
         activeTasks.map((t) => `<option value="${t.id}">${t.title}</option>`).join('');
 
       form.reset();
+      document.getElementById('taskHorizon').value = state.view;
       if (state.activeGoalId) goalSelect.value = state.activeGoalId;
       dialog.showModal();
     });
@@ -1047,19 +1181,20 @@
         title,
         duration: Number(fd.get('duration') || 60),
         priority: String(fd.get('priority') || 'medium'),
+        horizon: String(fd.get('horizon') || 'backlog'),
         goalId: String(fd.get('goalId') || '') || null,
         deadline: String(fd.get('deadline') || '') || null,
         blockedById: String(fd.get('blockedById') || '') || null,
         notes: String(fd.get('notes') ?? '').trim(),
-        status: 'backlog'
+        completed: false
       };
 
       commit({
-        budget: state.present.budget,
+        budgets: { ...state.present.budgets },
         tasks: [newTask, ...cloneData(state.present.tasks)]
       });
       dialog.close();
-      showToast('Задача добавлена в бэклог');
+      showToast('Задача создана');
     });
 
     document.addEventListener('keydown', (e) => {
