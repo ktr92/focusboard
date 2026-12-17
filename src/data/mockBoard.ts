@@ -34,7 +34,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
     {
       id: "task-1",
       title: "Перенести стили и сетку из макета",
-      duration: 60,
+      duration: 120,
       priority: "high",
       horizon: "today",
       completed: true,
