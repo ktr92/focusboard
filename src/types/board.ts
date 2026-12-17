@@ -37,31 +37,31 @@ export interface BoardSnapshot {
 }
 
 export function isHorizon(data: unknown): data is Horizon {
- if (typeof data !== 'string') return false;
+  if (typeof data !== "string") return false;
 
- const values = ["backlog", "month", "week", "today"];
- return values.includes(data)
+  const values = ["backlog", "month", "week", "today"];
+  return values.includes(data);
 }
 
 export function isPriority(data: unknown): data is Priority {
- if (typeof data !== 'string') return false;
+  if (typeof data !== "string") return false;
 
- const values = ["low", "medium", "high"];
- return values.includes(data)
+  const values = ["low", "medium", "high"];
+  return values.includes(data);
 }
 
 export function isDuration(data: unknown): data is Duration {
- if (typeof data !== 'number' || Number.isNaN(data)) return false;
+  if (typeof data !== "number" || Number.isNaN(data)) return false;
 
- const values = [15, 30, 60, 120, 240, 360];
- return values.includes(data)
+  const values = [15, 30, 60, 120, 240, 360];
+  return values.includes(data);
 }
 
 export function isActiveHorizon(data: unknown): data is ActiveHorizon {
-  if (typeof data !== 'string') return false;
+  if (typeof data !== "string") return false;
 
- const values = ["month", "week", "today"];
- return values.includes(data)
+  const values = ["month", "week", "today"];
+  return values.includes(data);
 }
 
 export function isHorizonBudgets(data: unknown): data is HorizonBudgets {
@@ -69,7 +69,9 @@ export function isHorizonBudgets(data: unknown): data is HorizonBudgets {
 
   const obj = data as Record<string, unknown>;
   const keys = ["month", "week", "today"];
-  return keys.every(k => typeof obj[k] === 'number' && Number.isFinite(obj[k]))
+  return keys.every(
+    (k) => typeof obj[k] === "number" && Number.isFinite(obj[k]),
+  );
 }
 
 export function isTask(data: unknown): data is Task {
@@ -79,14 +81,14 @@ export function isTask(data: unknown): data is Task {
   return (
     typeof obj.id === "string" &&
     typeof obj.title === "string" &&
-    isDuration(obj.duration) &&
+    typeof obj.completed === "boolean" &&
+    typeof obj.notes === "string" &&
     (typeof obj.deadline === "string" || obj.deadline === null) &&
     (typeof obj.goalId === "string" || obj.goalId === null) &&
     (typeof obj.blockedById === "string" || obj.blockedById === null) &&
+    isDuration(obj.duration) &&
     isHorizon(obj.horizon) &&
-    isPriority(obj.priority) &&
-    typeof obj.completed === "boolean" &&
-    typeof obj.notes === "string"
+    isPriority(obj.priority)
   );
 }
 
@@ -98,8 +100,8 @@ export function isGoal(data: unknown): data is Goal {
     typeof obj.id === "string" &&
     typeof obj.title === "string" &&
     typeof obj.color === "string" &&
-    (typeof obj.targetHours === "number" || obj.targetHours === null) &&
-    typeof obj.baseHours === "number"
+    typeof obj.baseHours === "number" &&
+    (typeof obj.targetHours === "number" || obj.targetHours === null)
   );
 }
 
