@@ -16,7 +16,7 @@ function App() {
         <Header />
         <main className="container main-content">
           <section className="goals-section" aria-label="Глобальные цели года">
-            <GoalPanel goals={data.goals} tasks={data.tasks} currentGoalId="{currentGoalId}" />
+            <GoalPanel goals={data.goals} tasks={data.tasks} currentGoalId={currentGoalId} />
           </section>
           <section
             className="horizon-bar"

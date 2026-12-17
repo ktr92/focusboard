@@ -1,4 +1,7 @@
+import { INITIAL_BOARD_SNAPSHOT } from "../data/mockBoard";
+
 export function TabsPanel() {
+ const data = INITIAL_BOARD_SNAPSHOT;
   return (
     <>
       <div className="tabs" role="tablist" aria-label="Горизонт планирования">
