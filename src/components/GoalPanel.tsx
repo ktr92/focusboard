@@ -6,10 +6,12 @@ export function GoalPanel({
   goals,
   tasks,
   currentGoalId,
+  changeGoal,
 }: {
   goals: Goal[];
   tasks: Task[];
   currentGoalId: string | null;
+  changeGoal: (goalId: string | null) => void;
 }) {
   const goalsWithStats = useMemo(() => {
     return goals.map((goal: Goal) => {
@@ -27,17 +29,14 @@ export function GoalPanel({
         <h2>
           Глобальные цели года (прогресс считается в часах по закрытым задачам)
         </h2>
-        <button
-          type="button"
-          className="btn btn--sm"
-          id="resetGoalFilterBtn"
-          hidden
-        >
-          Показать все цели
-        </button>
+        {currentGoalId !== null && (
+          <button type="button" className="btn btn--sm" id="resetGoalFilterBtn" onClick={() => changeGoal(null)}>
+            Показать все цели
+          </button>
+        )}
       </div>
       <div className="goals-strip" id="goalsStrip">
-        {goalsWithStats.map(({goal, hours, percent}) => (
+        {goalsWithStats.map(({ goal, hours, percent }) => (
           <button
             type="button"
             className="goal-pill"
@@ -45,16 +44,18 @@ export function GoalPanel({
             aria-pressed={currentGoalId === goal.id}
             data-goal-id={goal.id}
             key={goal.id}
+            onClick={() => changeGoal(currentGoalId === goal.id ? null : goal.id)}
           >
             <div className="goal-pill__title">
               <span>{goal.title}</span>
-              <span>{goal.targetHours ? `${Math.min(100, percent)}%` : `${hours}ч` }</span>
+              <span>
+                {goal.targetHours ? `${Math.min(100, percent)}%` : `${hours}ч`}
+              </span>
             </div>
             <div className="goal-pill__meta">
-              {hours} ч{" "}
-              {goal.targetHours && `из ${goal.targetHours} ч`}{" "}
+              {hours} ч {goal.targetHours && `из ${goal.targetHours} ч`}{" "}
             </div>
-            <div className="goal-mini-bar"> 
+            <div className="goal-mini-bar">
               <span
                 style={
                   {

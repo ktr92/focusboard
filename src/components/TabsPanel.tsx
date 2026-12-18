@@ -1,7 +1,19 @@
-import { INITIAL_BOARD_SNAPSHOT } from "../data/mockBoard";
+import type { ActiveHorizon, HorizonBudgets } from "../types/board";
 
-export function TabsPanel() {
- const data = INITIAL_BOARD_SNAPSHOT;
+export function TabsPanel({
+  currentBudget,
+  onChangeBudget,
+  currentHorizon,
+  onChangeHorizon,
+}: {
+  currentBudget: HorizonBudgets;
+  onChangeBudget: (budget: ActiveHorizon, minutes: number) => void;
+  currentHorizon: ActiveHorizon;
+  onChangeHorizon: (horizon: ActiveHorizon) => void;
+}) {
+
+  const BUDGET_LABELS: Record<ActiveHorizon, string> = { today: 'Бюджет дня:', week: 'Бюджет недели:', month: 'Бюджет месяца:' }
+ 
   return (
     <>
       <div className="tabs" role="tablist" aria-label="Горизонт планирования">
@@ -9,8 +21,9 @@ export function TabsPanel() {
           type="button"
           className="tab-btn"
           role="tab"
-          aria-selected="true"
+          aria-selected={currentHorizon === "today"}
           data-view="today"
+          onClick={() => onChangeHorizon("today")}
         >
           День
         </button>
@@ -18,8 +31,9 @@ export function TabsPanel() {
           type="button"
           className="tab-btn"
           role="tab"
-          aria-selected="false"
+          aria-selected={currentHorizon === "week"}
           data-view="week"
+          onClick={() => onChangeHorizon("week")}
         >
           Неделя
         </button>
@@ -27,8 +41,9 @@ export function TabsPanel() {
           type="button"
           className="tab-btn"
           role="tab"
-          aria-selected="false"
+          aria-selected={currentHorizon === "month"}
           data-view="month"
+          onClick={() => onChangeHorizon("month")}
         >
           Месяц
         </button>
@@ -36,25 +51,62 @@ export function TabsPanel() {
 
       <div className="budget-box" id="budgetBox">
         <label htmlFor="budgetSelect">
-          <strong id="budgetLabel">Бюджет дня:</strong>
+          <strong id="budgetLabel">
+            {
+              BUDGET_LABELS[currentHorizon]
+            }
+          </strong>
         </label>
-        <select id="budgetSelect" className="select-input"  defaultValue={240}>
-          <option value="120">2 ч (120 мин)</option>
-          <option value="180">3 ч (180 мин)</option>
-          <option value="240">
-            4 ч (240 мин)
-          </option>
-          <option value="360">6 ч (360 мин)</option>
-          <option value="480">8 ч (480 мин)</option>
-        </select>
+        {currentHorizon === "today" && (
+          <select
+            id="budgetSelect"
+            className="select-input"
+            value={currentBudget[currentHorizon]}
+            onChange={(e) => onChangeBudget(currentHorizon, Number(e.target.value))}
+          >
+            <option value="120">2 ч (120 мин)</option>
+            <option value="180">3 ч (180 мин)</option>
+            <option value="240">4 ч (240 мин)</option>
+            <option value="360">6 ч (360 мин)</option>
+            <option value="480">8 ч (480 мин)</option>
+          </select>
+        )}
+        {currentHorizon === "week" && (
+          <select
+            id="budgetSelect"
+            className="select-input"
+            value={currentBudget[currentHorizon]}
+            onChange={(e) => onChangeBudget(currentHorizon, Number(e.target.value))}
+          >
+            <option value="600">10 ч (600 мин)</option>
+            <option value="900">15 ч (900 мин)</option>
+            <option value="1200">20 ч (1200 мин)</option>
+            <option value="1500">25 ч (1500 мин)</option>
+            <option value="1800">30 ч (1800 мин)</option>
+          </select>
+        )}
+        {currentHorizon === "month" && (
+          <select
+            id="budgetSelect"
+            className="select-input"
+            value={currentBudget[currentHorizon]}
+            onChange={(e) => onChangeBudget(currentHorizon, Number(e.target.value))}
+          >
+            <option value="2400">40 ч (2400 мин)</option>
+            <option value="3600">60 ч (3600 мин)</option>
+            <option value="4800">80 ч (4800 мин)</option>
+            <option value="6000">100 ч (6000 мин)</option>
+          </select>
+        )}
+
         <div className="progress-wrap">
           <div
             className="progress-fill"
             id="budgetFill"
-            style={{ "inlineSize": "50%" } as React.CSSProperties}
+            style={{ inlineSize: "50%" } as React.CSSProperties}
           ></div>
         </div>
-        <output id="budgetOutput">2 ч из 4 ч (50%)</output>
+        <output id="budgetOutput">2 ч из {currentBudget[currentHorizon] / 60} ч (50%)</output>
       </div>
     </>
   );
