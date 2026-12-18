@@ -1,19 +1,27 @@
-import type { ActiveHorizon, HorizonBudgets } from "../types/board";
+import { useBoardStore } from "../store/useBoardStore";
+import type { ActiveHorizon } from "../types/board";
+import { getHorizonUsedMinutes } from "../utils/horizonStats";
 
-export function TabsPanel({
-  currentBudget,
-  onChangeBudget,
-  currentHorizon,
-  onChangeHorizon,
-}: {
-  currentBudget: HorizonBudgets;
-  onChangeBudget: (budget: ActiveHorizon, minutes: number) => void;
-  currentHorizon: ActiveHorizon;
-  onChangeHorizon: (horizon: ActiveHorizon) => void;
-}) {
+export function TabsPanel() {
+  const BUDGET_LABELS: Record<ActiveHorizon, string> = {
+    today: "Бюджет дня:",
+    week: "Бюджет недели:",
+    month: "Бюджет месяца:",
+  };
+  const currentHorizon = useBoardStore((state) => state.currentHorizon);
+  const changeCurrentHorizon = useBoardStore(
+    (state) => state.changeCurrentHorizon,
+  );
+  const tasks = useBoardStore((state) => state.tasks)
 
-  const BUDGET_LABELS: Record<ActiveHorizon, string> = { today: 'Бюджет дня:', week: 'Бюджет недели:', month: 'Бюджет месяца:' }
- 
+  const currentBudget = useBoardStore((state) => state.budgets);
+  const onChangeBudget = useBoardStore((state) => state.onChangeBudget);
+
+  const usedMinutes = getHorizonUsedMinutes(tasks, currentHorizon);
+  const usedHours = Math.round((usedMinutes / 60) * 10) / 10;
+  const percent =
+    Math.round((usedMinutes / currentBudget[currentHorizon]) * 100 * 10) / 10;
+
   return (
     <>
       <div className="tabs" role="tablist" aria-label="Горизонт планирования">
@@ -23,7 +31,7 @@ export function TabsPanel({
           role="tab"
           aria-selected={currentHorizon === "today"}
           data-view="today"
-          onClick={() => onChangeHorizon("today")}
+          onClick={() => changeCurrentHorizon("today")}
         >
           День
         </button>
@@ -33,7 +41,7 @@ export function TabsPanel({
           role="tab"
           aria-selected={currentHorizon === "week"}
           data-view="week"
-          onClick={() => onChangeHorizon("week")}
+          onClick={() => changeCurrentHorizon("week")}
         >
           Неделя
         </button>
@@ -43,7 +51,7 @@ export function TabsPanel({
           role="tab"
           aria-selected={currentHorizon === "month"}
           data-view="month"
-          onClick={() => onChangeHorizon("month")}
+          onClick={() => changeCurrentHorizon("month")}
         >
           Месяц
         </button>
@@ -51,18 +59,16 @@ export function TabsPanel({
 
       <div className="budget-box" id="budgetBox">
         <label htmlFor="budgetSelect">
-          <strong id="budgetLabel">
-            {
-              BUDGET_LABELS[currentHorizon]
-            }
-          </strong>
+          <strong id="budgetLabel">{BUDGET_LABELS[currentHorizon]}</strong>
         </label>
         {currentHorizon === "today" && (
           <select
             id="budgetSelect"
             className="select-input"
             value={currentBudget[currentHorizon]}
-            onChange={(e) => onChangeBudget(currentHorizon, Number(e.target.value))}
+            onChange={(e) =>
+              onChangeBudget(currentHorizon, Number(e.target.value))
+            }
           >
             <option value="120">2 ч (120 мин)</option>
             <option value="180">3 ч (180 мин)</option>
@@ -76,7 +82,9 @@ export function TabsPanel({
             id="budgetSelect"
             className="select-input"
             value={currentBudget[currentHorizon]}
-            onChange={(e) => onChangeBudget(currentHorizon, Number(e.target.value))}
+            onChange={(e) =>
+              onChangeBudget(currentHorizon, Number(e.target.value))
+            }
           >
             <option value="600">10 ч (600 мин)</option>
             <option value="900">15 ч (900 мин)</option>
@@ -90,7 +98,9 @@ export function TabsPanel({
             id="budgetSelect"
             className="select-input"
             value={currentBudget[currentHorizon]}
-            onChange={(e) => onChangeBudget(currentHorizon, Number(e.target.value))}
+            onChange={(e) =>
+              onChangeBudget(currentHorizon, Number(e.target.value))
+            }
           >
             <option value="2400">40 ч (2400 мин)</option>
             <option value="3600">60 ч (3600 мин)</option>
@@ -103,10 +113,17 @@ export function TabsPanel({
           <div
             className="progress-fill"
             id="budgetFill"
-            style={{ inlineSize: "50%" } as React.CSSProperties}
+            style={
+              {
+                inlineSize: `${Math.min(percent, 100)}%`,
+              } as React.CSSProperties
+            }
           ></div>
         </div>
-        <output id="budgetOutput">2 ч из {currentBudget[currentHorizon] / 60} ч (50%)</output>
+        <output id="budgetOutput">
+          {usedHours} ч из {currentBudget[currentHorizon] / 60} ч ({percent}
+          %)
+        </output>
       </div>
     </>
   );

@@ -1,18 +1,15 @@
 import { useMemo } from "react";
-import type { Goal, Task } from "./../types/board";
+import type { Goal } from "./../types/board";
 import { hoursCompleted, percentCompleted } from "../utils/goalStats";
+import { useBoardStore } from "../store/useBoardStore";
 
-export function GoalPanel({
-  goals,
-  tasks,
-  currentGoalId,
-  changeGoal,
-}: {
-  goals: Goal[];
-  tasks: Task[];
-  currentGoalId: string | null;
-  changeGoal: (goalId: string | null) => void;
-}) {
+export function GoalPanel() {
+
+  const currentGoalId = useBoardStore((state) => state.currentGoalId)
+  const changeGoal = useBoardStore((state) => state.changeCurrentGoalId)
+    const tasks = useBoardStore((state) => state.tasks)
+    const goals = useBoardStore((state) => state.goals)
+
   const goalsWithStats = useMemo(() => {
     return goals.map((goal: Goal) => {
       return {

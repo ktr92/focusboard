@@ -13,5 +13,5 @@ export function percentCompleted(goal: Goal, tasks: Task[]): number {
   const total = goal.targetHours
     ? (hoursCompleted(goal, tasks) / goal.targetHours) * 100
     : 100;
-  return Math.round(total * 10) / 10;
+  return Math.min(100, Math.round(total * 10) / 10);
 }

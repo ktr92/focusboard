@@ -1,48 +1,106 @@
-export function TaskCard() {
+import { useBoardStore } from "../store/useBoardStore";
+import {
+  type Priority,
+  type Goal,
+  type Task,
+  type Horizon,
+} from "../types/board";
+import { getTaskHorizonActions } from "../utils/taskMove";
+
+const PRIORITYMAP = new Map<Priority, string>([
+  ["high", "Высокий"],
+  ["medium", "Средний"],
+  ["low", "Низкий"],
+]);
+const HORIZONMAP = new Map<Horizon, string>([
+  ["month", "Месяц"],
+  ["week", "Неделя"],
+  ["today", "Сегодня"],
+  ["backlog", "Бэклог"],
+]);
+
+export function TaskCard({
+  task,
+  goal,
+  blockedMap,
+}: {
+  task: Task;
+  goal: Goal | null;
+  blockedMap: Map<string, Task | null>;
+}) {
+  const taskHours = Math.round((task.duration / 60) * 10) / 10;
+  const blocker = blockedMap.get(task.id);
+
+  const currentHorizon = useBoardStore((state) => state.currentHorizon);
+  const moveTaskHorizon  = useBoardStore((state) => state.moveTaskHorizon);
+
+  const horizonActions = task.completed
+    ? []
+    : getTaskHorizonActions(task.horizon, currentHorizon);
+
+  function onMoveHorizon(id: string, target: Horizon): void {
+    moveTaskHorizon(id, target)
+  }
+
   return (
     <>
-      <article className="card ">
+      <article className={`card ${task.completed ? "card--done" : ""} `}>
         <div className="card__top">
-          <span className="tag tag--high">Высокий</span>
-          <span className="tag tag--horizon">Неделя</span>
-          <span
-            className="tag tag--goal"
-            style={{ "--goal-color": "#059669" } as React.CSSProperties}
-          >
-            Пет-проект на Capacitor
+          <span className={`tag tag--${task.priority}`}>
+            {PRIORITYMAP.get(task.priority)}
           </span>
-          <span className="tag tag--time">2 ч</span>
+          <span className={`tag tag--horizon`}>
+            {HORIZONMAP.get(task.horizon)}
+          </span>
+          {goal && (
+            <span
+              className="tag tag--goal"
+              style={
+                {
+                  "--goal-color": goal ? goal.color : "#eef0f6",
+                } as React.CSSProperties
+              }
+            >
+              {goal?.title}
+            </span>
+          )}
+          <span className="tag tag--time">{taskHours} ч</span>
         </div>
-        <h3 className="card__title">
-          Собрать стор Undo / Redo и адаптер хранения
-        </h3>
-        <div className="card__deadline">Дедлайн: 2026-12-20</div>
-        <div className="lock-banner">
-          🔒 Ждёт: Написать алгоритм поиска циклов зависимостей (hasCycle)
-        </div>
+        <h3 className="card__title">{task.title}</h3>
+        {task.deadline && (
+          <div className="card__deadline">Дедлайн: {task.deadline}</div>
+        )}
+        {task.blockedById && blocker && (
+          <div className="lock-banner">🔒 Ждёт: {blocker.title}</div>
+        )}
 
-        <details className="card-notes">
-          <summary>Подробности</summary>
-          <p>Разделить past / present / future на 20 шагов.</p>
-        </details>
+        {task.notes && (
+          <details className="card-notes">
+            <summary>Подробности</summary>
+            <p>{task.notes}</p>
+          </details>
+        )}
 
         <div className="card__actions">
+          {!task.completed &&
+            horizonActions.map((action) => (
+              <button
+                key={action.target}
+                type="button"
+                className="btn btn--sm"
+                onClick={() => onMoveHorizon(task.id, action.target)}
+              >
+                {action.label}
+              </button>
+            ))}
           <button
             type="button"
             className="btn btn--sm"
-            data-horizon="t-3:today"
-          >
-            В сегодня
-          </button>
-
-          <button
-            type="button"
-            className="btn btn--sm"
-            disabled
-            title="Сначала завершите блокер"
+            disabled={Boolean(blocker)}
+            title={blocker ? "Сначала завершите блокер" : undefined}
             data-done="t-3:1"
           >
-            ✓ Готово
+            {task.completed ? "↩ Вернуть" : "✓ Готово"}
           </button>
           <button
             type="button"
