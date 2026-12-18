@@ -18,6 +18,8 @@ export interface BoardState {
   changeCurrentHorizon: (horizonId: ActiveHorizon) => void;
   changeCurrentGoalId: (goalId: string | null) => void;
   onChangeBudget: (horizon: ActiveHorizon, minutes: number) => void;
+  toggleTaskCompleted: (id: string) => void;
+  deleteTask: (id: string) => void; 
 }
 export const useBoardStore = create<BoardState>((set, get) => {
   const data = INITIAL_BOARD_SNAPSHOT;

@@ -26,6 +26,7 @@ export interface Task {
   goalId: string | null;
   blockedById: string | null;
   notes: string;
+  startDate: string | null;
 }
 
 export type HorizonBudgets = Record<ActiveHorizon, number>;
@@ -88,7 +89,8 @@ export function isTask(data: unknown): data is Task {
     (typeof obj.blockedById === "string" || obj.blockedById === null) &&
     isDuration(obj.duration) &&
     isHorizon(obj.horizon) &&
-    isPriority(obj.priority)
+    isPriority(obj.priority) &&
+    (typeof obj.startDate === "string" || obj.startDate === null || obj.startDate === undefined)
   );
 }
 
@@ -101,7 +103,7 @@ export function isGoal(data: unknown): data is Goal {
     typeof obj.title === "string" &&
     typeof obj.color === "string" &&
     typeof obj.baseHours === "number" &&
-    (typeof obj.targetHours === "number" || obj.targetHours === null)
+    (typeof obj.targetHours === "number" || obj.targetHours === null) 
   );
 }
 

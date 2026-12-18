@@ -33,6 +33,8 @@ export function TaskCard({
 
   const currentHorizon = useBoardStore((state) => state.currentHorizon);
   const moveTaskHorizon  = useBoardStore((state) => state.moveTaskHorizon);
+  const deleteTask  = useBoardStore((state) => state.deleteTask);
+  const toggleTaskCompleted  = useBoardStore((state) => state.toggleTaskCompleted);
 
   const horizonActions = task.completed
     ? []
@@ -99,6 +101,7 @@ export function TaskCard({
             disabled={Boolean(blocker)}
             title={blocker ? "Сначала завершите блокер" : undefined}
             data-done="t-3:1"
+            onClick={() => toggleTaskCompleted(task.id)}
           >
             {task.completed ? "↩ Вернуть" : "✓ Готово"}
           </button>
@@ -106,6 +109,7 @@ export function TaskCard({
             type="button"
             className="btn btn--sm btn--danger"
             data-del="t-3"
+            onClick={() => deleteTask(task.id)}
           >
             Удалить
           </button>
