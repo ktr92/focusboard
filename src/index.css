@@ -357,6 +357,10 @@
         border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
         background: color-mix(in srgb, var(--warn) 3%, var(--surface));
       }
+      .card:has(.start-banner) {
+        border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+        background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+      }
       .card__top {
         display: flex;
         flex-wrap: wrap;

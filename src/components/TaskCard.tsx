@@ -6,6 +6,7 @@ import {
   type Horizon,
 } from "../types/board";
 import { getTaskHorizonActions } from "../utils/taskMove";
+import { getTodayIso, isTaskLockedByDate } from "../utils/taskSchedule";
 
 const PRIORITYMAP = new Map<Priority, string>([
   ["high", "Высокий"],
@@ -44,6 +45,9 @@ export function TaskCard({
     moveTaskHorizon(id, target)
   }
 
+  const todayIso = getTodayIso();
+  const isDateLocked = isTaskLockedByDate(task, todayIso)
+
   return (
     <>
       <article className={`card ${task.completed ? "card--done" : ""} `}>
@@ -75,6 +79,12 @@ export function TaskCard({
         {task.blockedById && blocker && (
           <div className="lock-banner">🔒 Ждёт: {blocker.title}</div>
         )}
+        {task.startDate && !task.completed && isDateLocked && (
+          <div className="lock-banner">⏳ Доступно с {task.startDate}</div>
+        )}
+        {task.startDate && !task.completed && task.startDate === todayIso &&  (
+          <div className="start-banner">🚀 Старт сегодня!</div>
+        )}
 
         {task.notes && (
           <details className="card-notes">
@@ -90,6 +100,8 @@ export function TaskCard({
                 key={action.target}
                 type="button"
                 className="btn btn--sm"
+                disabled={isDateLocked}
+                title={isDateLocked ? `Задача переместится ${task.startDate}` : undefined}
                 onClick={() => onMoveHorizon(task.id, action.target)}
               >
                 {action.label}
@@ -98,8 +110,8 @@ export function TaskCard({
           <button
             type="button"
             className="btn btn--sm"
-            disabled={Boolean(blocker)}
-            title={blocker ? "Сначала завершите блокер" : undefined}
+            disabled={Boolean(blocker) || isDateLocked}
+            title={blocker ? "Сначала завершите блокер" : isDateLocked ? `Задача откроется ${task.startDate}` : undefined}
             data-done="t-3:1"
             onClick={() => toggleTaskCompleted(task.id)}
           >

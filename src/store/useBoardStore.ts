@@ -7,6 +7,7 @@ import type {
   Task,
 } from "../types/board";
 import { INITIAL_BOARD_SNAPSHOT } from "../data/mockBoard";
+import { promoteScheduledTasks, getTodayIso, isTaskLockedByDate } from "../utils/taskSchedule";
 export interface BoardState {
   budgets: HorizonBudgets;
   goals: Goal[];
@@ -31,7 +32,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
       month: 4800, // 80 часов на месяц
     },
     goals: data.goals,
-    tasks: data.tasks,
+    tasks: promoteScheduledTasks(INITIAL_BOARD_SNAPSHOT.tasks, getTodayIso()),
     currentHorizon: "today",
     currentGoalId: null,
     changeCurrentHorizon: (horizonId: ActiveHorizon) => {
@@ -72,6 +73,10 @@ export const useBoardStore = create<BoardState>((set, get) => {
         if (task.blockedById !== null) {
           const blocker = state.tasks.find((t) => t.id === task?.blockedById);
           if (blocker && !blocker.completed) return {};
+        }
+
+        if (isTaskLockedByDate(task, getTodayIso())) {
+          return {}
         }
 
         return {
