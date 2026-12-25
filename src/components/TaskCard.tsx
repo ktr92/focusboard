@@ -36,6 +36,7 @@ export function TaskCard({
   const moveTaskHorizon  = useBoardStore((state) => state.moveTaskHorizon);
   const deleteTask  = useBoardStore((state) => state.deleteTask);
   const toggleTaskCompleted  = useBoardStore((state) => state.toggleTaskCompleted);
+  const openEditTaskModal  = useBoardStore((state) => state.openEditTaskModal);
 
   const horizonActions = task.completed
     ? []
@@ -94,6 +95,14 @@ export function TaskCard({
         )}
 
         <div className="card__actions">
+            <button
+            type="button"
+            className="btn btn--sm"
+            data-done="t-3:1"
+            onClick={() => openEditTaskModal(task.id)}
+          >
+            Изменить
+          </button>
           {!task.completed &&
             horizonActions.map((action) => (
               <button
@@ -107,6 +116,7 @@ export function TaskCard({
                 {action.label}
               </button>
             ))}
+         
           <button
             type="button"
             className="btn btn--sm"

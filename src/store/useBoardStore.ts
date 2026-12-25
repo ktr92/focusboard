@@ -7,20 +7,31 @@ import type {
   Task,
 } from "../types/board";
 import { INITIAL_BOARD_SNAPSHOT } from "../data/mockBoard";
-import { promoteScheduledTasks, getTodayIso, isTaskLockedByDate } from "../utils/taskSchedule";
+import {
+  promoteScheduledTasks,
+  getTodayIso,
+  isTaskLockedByDate,
+} from "../utils/taskSchedule";
+import { hasCycle } from "../utils/hasCycle";
 export interface BoardState {
   budgets: HorizonBudgets;
   goals: Goal[];
   tasks: Task[];
   currentHorizon: ActiveHorizon;
   currentGoalId: string | null;
+  editingTaskId: string | null;
 
+  isTaskModalOpen: boolean;
   moveTaskHorizon: (id: string, target: Horizon) => void;
   changeCurrentHorizon: (horizonId: ActiveHorizon) => void;
   changeCurrentGoalId: (goalId: string | null) => void;
   onChangeBudget: (horizon: ActiveHorizon, minutes: number) => void;
   toggleTaskCompleted: (id: string) => void;
-  deleteTask: (id: string) => void; 
+  deleteTask: (id: string) => void;
+  openEditTaskModal: (id: string) => void;
+  openCreateTaskModal: () => void;
+  closeTaskModal: () => void;
+  upsertTask: (task: Omit<Task, 'id' | 'completed'> & {id?: string}) => void;
 }
 export const useBoardStore = create<BoardState>((set, get) => {
   const data = INITIAL_BOARD_SNAPSHOT;
@@ -35,6 +46,8 @@ export const useBoardStore = create<BoardState>((set, get) => {
     tasks: promoteScheduledTasks(INITIAL_BOARD_SNAPSHOT.tasks, getTodayIso()),
     currentHorizon: "today",
     currentGoalId: null,
+    isTaskModalOpen: false,
+    editingTaskId: null,
     changeCurrentHorizon: (horizonId: ActiveHorizon) => {
       set(() => {
         return {
@@ -76,7 +89,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
         }
 
         if (isTaskLockedByDate(task, getTodayIso())) {
-          return {}
+          return {};
         }
 
         return {
@@ -95,6 +108,54 @@ export const useBoardStore = create<BoardState>((set, get) => {
             )
             .filter((t) => t.id !== id),
         };
+      });
+    },
+    openCreateTaskModal: () => {
+      set(() => {
+        return {
+          isTaskModalOpen: true,
+          editingTaskId: null,
+        };
+      });
+    },
+    closeTaskModal: () => {
+      set(() => {
+        return {
+          isTaskModalOpen: false,
+          editingTaskId: null,
+        };
+      });
+    },
+    openEditTaskModal: (id: string) => {
+      set(() => {
+        return {
+          editingTaskId: id,
+          isTaskModalOpen: true,
+        };
+      });
+    },
+    upsertTask: (input: Omit<Task, 'id' | 'completed'> & {id?: string}) => {
+      set((state) => {
+        const exist = state.tasks.find((t) => t.id === input.id);
+
+        if (input.id && exist) {
+          if (hasCycle(state.tasks, input.id, input.blockedById)) {
+            return {}
+          }
+          return {
+            tasks: state.tasks.map((t) =>
+              t.id === input.id ? { ...input, id: t.id, completed: exist.completed } : t,
+            ),
+            isTaskModalOpen: false,
+            editingTaskId: null,
+          };
+        } else {
+          return {
+            tasks: [...state.tasks, {...input, id: crypto.randomUUID(), completed: false, }],
+            isTaskModalOpen: false,
+            editingTaskId: null,
+          };
+        }
       });
     },
   };

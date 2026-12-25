@@ -3,6 +3,7 @@ import { GoalPanel } from "./components/GoalPanel";
 import { Header } from "./components/Header";
 import { TabsPanel } from "./components/TabsPanel";
 import { TaskBoard } from "./components/TaskBoard";
+import { TaskModal } from "./components/TaskModal";
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           </section>
         </main>
       </div>
+      <TaskModal />
     </>
   );
 }
