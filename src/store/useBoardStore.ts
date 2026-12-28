@@ -13,6 +13,8 @@ import {
   isTaskLockedByDate,
 } from "../utils/taskSchedule";
 import { hasCycle } from "../utils/hasCycle";
+import { createLocalStorageAdapter } from "../storage/localStorageAdapter";
+import { splitTaskIntoSteps } from "../utils/splitTaskIntoSteps";
 export interface BoardState {
   budgets: HorizonBudgets;
   goals: Goal[];
@@ -31,19 +33,17 @@ export interface BoardState {
   openEditTaskModal: (id: string) => void;
   openCreateTaskModal: () => void;
   closeTaskModal: () => void;
-  upsertTask: (task: Omit<Task, 'id' | 'completed'> & {id?: string}) => void;
+  upsertTask: (task: Omit<Task, "id" | "completed"> & { id?: string }) => void;
+  splitTask: (id: string) => void;
 }
-export const useBoardStore = create<BoardState>((set, get) => {
-  const data = INITIAL_BOARD_SNAPSHOT;
+const storage = createLocalStorageAdapter();
+export const useBoardStore = create<BoardState>((set) => {
+  const data = storage.load() ?? INITIAL_BOARD_SNAPSHOT;
 
   return {
-    budgets: {
-      today: 240, // 4 часа на день
-      week: 1200, // 20 часов на неделю
-      month: 4800, // 80 часов на месяц
-    },
+    budgets: data.budgets,
     goals: data.goals,
-    tasks: promoteScheduledTasks(INITIAL_BOARD_SNAPSHOT.tasks, getTodayIso()),
+    tasks: promoteScheduledTasks(data.tasks, getTodayIso()),
     currentHorizon: "today",
     currentGoalId: null,
     isTaskModalOpen: false,
@@ -134,29 +134,67 @@ export const useBoardStore = create<BoardState>((set, get) => {
         };
       });
     },
-    upsertTask: (input: Omit<Task, 'id' | 'completed'> & {id?: string}) => {
+    upsertTask: (input: Omit<Task, "id" | "completed"> & { id?: string }) => {
       set((state) => {
         const exist = state.tasks.find((t) => t.id === input.id);
 
         if (input.id && exist) {
           if (hasCycle(state.tasks, input.id, input.blockedById)) {
-            return {}
+            return {};
           }
           return {
             tasks: state.tasks.map((t) =>
-              t.id === input.id ? { ...input, id: t.id, completed: exist.completed } : t,
+              t.id === input.id
+                ? { ...input, id: t.id, completed: exist.completed }
+                : t,
             ),
             isTaskModalOpen: false,
             editingTaskId: null,
           };
         } else {
           return {
-            tasks: [...state.tasks, {...input, id: crypto.randomUUID(), completed: false, }],
+            tasks: [
+              ...state.tasks,
+              { ...input, id: crypto.randomUUID(), completed: false },
+            ],
             isTaskModalOpen: false,
             editingTaskId: null,
           };
         }
       });
     },
+    splitTask: (id: string) => {
+      set((state) => {
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return {};
+        const steps = splitTaskIntoSteps(task);
+        if (steps.length <= 1) return {};
+
+        return {
+          tasks: [
+            ...state.tasks.flatMap((t) => {
+              if (t.blockedById === id)
+                return [{ ...t, blockedById: steps[steps.length - 1].id }];
+              if (t.id === id) return steps;
+              return [t];
+            }),
+          ],
+        };
+      });
+    },
   };
+});
+
+useBoardStore.subscribe((state, prevState) => {
+  if (
+    state.budgets !== prevState.budgets ||
+    state.goals !== prevState.goals ||
+    state.tasks !== prevState.tasks
+  ) {
+    storage.save({
+      budgets: state.budgets,
+      goals: state.goals,
+      tasks: state.tasks,
+    });
+  }
 });
