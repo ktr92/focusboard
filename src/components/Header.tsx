@@ -1,7 +1,10 @@
 import { useBoardStore } from "../store/useBoardStore";
 
 export function Header() {
-  const openCreateTaskModal = useBoardStore((state) => state.openCreateTaskModal);
+  const openCreateTaskModal = useBoardStore(
+    (state) => state.openCreateTaskModal,
+  );
+  const autoPlan = useBoardStore((state) => state.autoPlan);
 
   return (
     <>
@@ -18,7 +21,12 @@ export function Header() {
             <button type="button" className="btn" id="redoBtn" disabled>
               ↷ Повторить
             </button>
-            <button type="button" className="btn" id="autoPlanBtn">
+            <button
+              type="button"
+              className="btn"
+              id="autoPlanBtn"
+              onClick={autoPlan}
+            >
               ⚡ Собрать план на день
             </button>
             <button

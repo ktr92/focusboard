@@ -127,7 +127,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       goalId: "goal-pet",
       blockedById: null,
       notes: "",
-      startDate: '2026-12-23',
+      startDate: '2026-12-31',
 
     },
     {

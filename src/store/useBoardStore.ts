@@ -15,6 +15,7 @@ import {
 import { hasCycle } from "../utils/hasCycle";
 import { createLocalStorageAdapter } from "../storage/localStorageAdapter";
 import { splitTaskIntoSteps } from "../utils/splitTaskIntoSteps";
+import { autoPlanHorizon } from "../utils/autoPlanHorizon";
 export interface BoardState {
   budgets: HorizonBudgets;
   goals: Goal[];
@@ -35,6 +36,7 @@ export interface BoardState {
   closeTaskModal: () => void;
   upsertTask: (task: Omit<Task, "id" | "completed"> & { id?: string }) => void;
   splitTask: (id: string) => void;
+  autoPlan: () => void;
 }
 const storage = createLocalStorageAdapter();
 export const useBoardStore = create<BoardState>((set) => {
@@ -181,6 +183,17 @@ export const useBoardStore = create<BoardState>((set) => {
           ],
         };
       });
+    },
+    autoPlan: () => {
+      set((state) => ({
+        tasks: autoPlanHorizon(
+          state.tasks,
+          state.currentHorizon,
+          state.budgets,
+          getTodayIso(),
+          state.currentGoalId,
+        ),
+      }));
     },
   };
 });
