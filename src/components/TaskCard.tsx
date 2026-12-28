@@ -117,7 +117,7 @@ export function TaskCard({
                 {action.label}
               </button>
             ))}
-          {task.duration > 240 && !task.completed && 
+          {task.duration >= 240 && !task.completed && 
             <button type="button" className="btn btn--sm" data-split="t-5" onClick={() => splitTask(task.id)}>✂ Разбить на шаги</button>
           }
          
