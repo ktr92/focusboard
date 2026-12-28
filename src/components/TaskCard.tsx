@@ -37,6 +37,7 @@ export function TaskCard({
   const deleteTask  = useBoardStore((state) => state.deleteTask);
   const toggleTaskCompleted  = useBoardStore((state) => state.toggleTaskCompleted);
   const openEditTaskModal  = useBoardStore((state) => state.openEditTaskModal);
+  const splitTask  = useBoardStore((state) => state.splitTask);
 
   const horizonActions = task.completed
     ? []
@@ -116,6 +117,9 @@ export function TaskCard({
                 {action.label}
               </button>
             ))}
+          {task.duration > 240 && !task.completed && 
+            <button type="button" className="btn btn--sm" data-split="t-5" onClick={() => splitTask(task.id)}>✂ Разбить на шаги</button>
+          }
          
           <button
             type="button"
