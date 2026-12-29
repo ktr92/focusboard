@@ -5,6 +5,11 @@ export function Header() {
     (state) => state.openCreateTaskModal,
   );
   const autoPlan = useBoardStore((state) => state.autoPlan);
+  const undo = useBoardStore((state) => state.undo);
+  const redo = useBoardStore((state) => state.redo);
+
+  const canUndo = useBoardStore((state) => state.past).length;
+  const canRedo = useBoardStore((state) => state.future).length;
 
   return (
     <>
@@ -15,10 +20,10 @@ export function Header() {
             <span className="brand-badge">Год → Месяц → Неделя → День</span>
           </div>
           <div className="toolbar">
-            <button type="button" className="btn" id="undoBtn" disabled>
+            <button type="button" className="btn" id="undoBtn" disabled={!canUndo} onClick={undo}>
               ↶ Отменить
             </button>
-            <button type="button" className="btn" id="redoBtn" disabled>
+            <button type="button" className="btn" id="redoBtn" disabled={!canRedo} onClick={redo}>
               ↷ Повторить
             </button>
             <button
