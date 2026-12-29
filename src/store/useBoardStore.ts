@@ -1,21 +1,21 @@
 import { create } from "zustand";
 import type {
   ActiveHorizon,
+  BoardSnapshot,
   Goal,
   Horizon,
   HorizonBudgets,
   Task,
 } from "../types/board";
 import { INITIAL_BOARD_SNAPSHOT } from "../data/mockBoard";
-import {
-  promoteScheduledTasks,
-  getTodayIso,
-  isTaskLockedByDate,
-} from "../utils/taskSchedule";
-import { hasCycle } from "../utils/hasCycle";
+import { promoteScheduledTasks, getTodayIso } from "../utils/taskSchedule";
 import { createLocalStorageAdapter } from "../storage/localStorageAdapter";
-import { splitTaskIntoSteps } from "../utils/splitTaskIntoSteps";
-import { autoPlanHorizon } from "../utils/autoPlanHorizon";
+import {
+  applyBoardAction,
+  cloneSnapshot,
+  MAX_HISTORY,
+  type BoardAction,
+} from "../utils/boardHistory";
 export interface BoardState {
   budgets: HorizonBudgets;
   goals: Goal[];
@@ -23,6 +23,11 @@ export interface BoardState {
   currentHorizon: ActiveHorizon;
   currentGoalId: string | null;
   editingTaskId: string | null;
+  past: BoardSnapshot[];
+  future: BoardSnapshot[];
+  dispatch: (action: BoardAction) => void;
+  undo: () => void;
+  redo: () => void;
 
   isTaskModalOpen: boolean;
   moveTaskHorizon: (id: string, target: Horizon) => void;
@@ -39,7 +44,7 @@ export interface BoardState {
   autoPlan: () => void;
 }
 const storage = createLocalStorageAdapter();
-export const useBoardStore = create<BoardState>((set) => {
+export const useBoardStore = create<BoardState>((set, get) => {
   const data = storage.load() ?? INITIAL_BOARD_SNAPSHOT;
 
   return {
@@ -50,6 +55,98 @@ export const useBoardStore = create<BoardState>((set) => {
     currentGoalId: null,
     isTaskModalOpen: false,
     editingTaskId: null,
+    past: [],
+    future: [],
+    dispatch: (action: BoardAction) => {
+      set((state) => {
+        const current: BoardSnapshot = {
+          budgets: state.budgets,
+          goals: state.goals,
+          tasks: state.tasks,
+        };
+        const next = applyBoardAction(current, action);
+        if (next === current) return {};
+        return {
+          budgets: next.budgets,
+          goals: next.goals,
+          tasks: next.tasks,
+          past: [
+            ...state.past.slice(-(MAX_HISTORY - 1)),
+            cloneSnapshot(current),
+          ],
+          future: [],
+          ...(action.type === "UPSERT_TASK"
+            ? { isTaskModalOpen: false, editingTaskId: null }
+            : {}),
+        };
+      });
+    },
+    undo: () => {
+      set((state) => {
+        const current: BoardSnapshot = {
+          budgets: state.budgets,
+          goals: state.goals,
+          tasks: state.tasks,
+        };
+        const prev = state.past[state.past.length - 1];
+
+        if (!prev || prev === current) return {};
+        return {
+          budgets: prev.budgets,
+          goals: prev.goals,
+          tasks: prev.tasks,
+          past: [...state.past.slice(0, state.past.length - 1)],
+          future: [
+            ...state.future.slice(-(MAX_HISTORY - 1)),
+            cloneSnapshot(current),
+          ],
+        };
+      });
+    },
+    redo: () => {
+      set((state) => {
+        const current: BoardSnapshot = {
+          budgets: state.budgets,
+          goals: state.goals,
+          tasks: state.tasks,
+        };
+        const next = state.future[state.future.length - 1];
+
+        if (!next || next === current) return {};
+
+        return {
+          budgets: next.budgets,
+          goals: next.goals,
+          tasks: next.tasks,
+          past: [
+            ...state.past.slice(-(MAX_HISTORY - 1)),
+            cloneSnapshot(current),
+          ],
+          future: [...state.future.slice(0, state.future.length - 1)],
+        };
+      });
+    },
+    onChangeBudget: (horizon: ActiveHorizon, minutes: number) =>
+      get().dispatch({ type: "CHANGE_BUDGET", horizon, minutes }),
+    moveTaskHorizon: (id: string, target: Horizon) =>
+      get().dispatch({ type: "MOVE_TASK_HORIZON", id, target }),
+    toggleTaskCompleted: (id: string) =>
+      get().dispatch({
+        type: "TOGGLE_TASK_COMPLETED",
+        id,
+        todayIso: getTodayIso(),
+      }),
+    deleteTask: (id: string) => get().dispatch({ type: "DELETE_TASK", id }),
+    splitTask: (id: string) => get().dispatch({ type: "SPLIT_TASK", id }),
+    autoPlan: () =>
+      get().dispatch({
+        type: "AUTO_PLAN",
+        activeHorizon: get().currentHorizon,
+        todayIso: getTodayIso(),
+        goalId: get().currentGoalId,
+      }),
+    upsertTask: (input: Omit<Task, "id" | "completed"> & { id?: string }) =>
+      get().dispatch({ type: "UPSERT_TASK", input }),
     changeCurrentHorizon: (horizonId: ActiveHorizon) => {
       set(() => {
         return {
@@ -64,54 +161,7 @@ export const useBoardStore = create<BoardState>((set) => {
         };
       });
     },
-    onChangeBudget: (horizon: ActiveHorizon, minutes: number) => {
-      set((state) => {
-        return {
-          budgets: { ...state.budgets, [horizon]: minutes },
-        };
-      });
-    },
-    moveTaskHorizon: (id: string, target: Horizon) => {
-      set((state) => {
-        return {
-          tasks: state.tasks.map((t) =>
-            t.id === id ? { ...t, horizon: target } : t,
-          ),
-        };
-      });
-    },
-    toggleTaskCompleted: (id: string) => {
-      set((state) => {
-        const task = state.tasks.find((t) => t.id === id);
-        if (!task) return {};
 
-        if (task.blockedById !== null) {
-          const blocker = state.tasks.find((t) => t.id === task?.blockedById);
-          if (blocker && !blocker.completed) return {};
-        }
-
-        if (isTaskLockedByDate(task, getTodayIso())) {
-          return {};
-        }
-
-        return {
-          tasks: state.tasks.map((t) =>
-            t.id === id ? { ...t, completed: !t.completed } : t,
-          ),
-        };
-      });
-    },
-    deleteTask: (id: string) => {
-      set((state) => {
-        return {
-          tasks: state.tasks
-            .map((t) =>
-              t.blockedById === id ? { ...t, blockedById: null } : t,
-            )
-            .filter((t) => t.id !== id),
-        };
-      });
-    },
     openCreateTaskModal: () => {
       set(() => {
         return {
@@ -135,65 +185,6 @@ export const useBoardStore = create<BoardState>((set) => {
           isTaskModalOpen: true,
         };
       });
-    },
-    upsertTask: (input: Omit<Task, "id" | "completed"> & { id?: string }) => {
-      set((state) => {
-        const exist = state.tasks.find((t) => t.id === input.id);
-
-        if (input.id && exist) {
-          if (hasCycle(state.tasks, input.id, input.blockedById)) {
-            return {};
-          }
-          return {
-            tasks: state.tasks.map((t) =>
-              t.id === input.id
-                ? { ...input, id: t.id, completed: exist.completed }
-                : t,
-            ),
-            isTaskModalOpen: false,
-            editingTaskId: null,
-          };
-        } else {
-          return {
-            tasks: [
-              ...state.tasks,
-              { ...input, id: crypto.randomUUID(), completed: false },
-            ],
-            isTaskModalOpen: false,
-            editingTaskId: null,
-          };
-        }
-      });
-    },
-    splitTask: (id: string) => {
-      set((state) => {
-        const task = state.tasks.find((t) => t.id === id);
-        if (!task) return {};
-        const steps = splitTaskIntoSteps(task);
-        if (steps.length <= 1) return {};
-
-        return {
-          tasks: [
-            ...state.tasks.flatMap((t) => {
-              if (t.blockedById === id)
-                return [{ ...t, blockedById: steps[steps.length - 1].id }];
-              if (t.id === id) return steps;
-              return [t];
-            }),
-          ],
-        };
-      });
-    },
-    autoPlan: () => {
-      set((state) => ({
-        tasks: autoPlanHorizon(
-          state.tasks,
-          state.currentHorizon,
-          state.budgets,
-          getTodayIso(),
-          state.currentGoalId,
-        ),
-      }));
     },
   };
 });
