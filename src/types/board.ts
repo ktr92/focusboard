@@ -5,7 +5,7 @@ export type ActiveHorizon = Exclude<Horizon, "backlog">;
 
 export type Priority = "low" | "medium" | "high";
 
-export type Duration = 15 | 30 | 60 | 120 | 240 | 360;
+export type Duration = 10 | 15 | 30 | 60 | 120 | 240 | 360;
 
 export interface Goal {
   id: string;
