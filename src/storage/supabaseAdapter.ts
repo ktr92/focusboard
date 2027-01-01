@@ -81,25 +81,27 @@ export function goalToRow(goal: Goal, userId: string): GoalRow {
   };
 }
 
-
 export function createSupabaseAdapter(): SupabaseAdapter {
   return {
     loadSnapshot: async (userId: string) => {
       try {
-        const [{ data: goals, error: goalsError }, { data: tasks, error: tasksError }, { data: horizon_budgets, error: budgetsError }] =
-          await Promise.all([
-            supabase.from("goals").select("*").eq("user_id", userId),
-            supabase.from("tasks").select("*").eq("user_id", userId),
-            supabase
-              .from("horizon_budgets")
-              .select("*")
-              .eq("user_id", userId)
-              .maybeSingle(),
-          ]);
+        const [
+          { data: goals, error: goalsError },
+          { data: tasks, error: tasksError },
+          { data: horizon_budgets, error: budgetsError },
+        ] = await Promise.all([
+          supabase.from("goals").select("*").eq("user_id", userId),
+          supabase.from("tasks").select("*").eq("user_id", userId),
+          supabase
+            .from("horizon_budgets")
+            .select("*")
+            .eq("user_id", userId)
+            .maybeSingle(),
+        ]);
 
-          if (goalsError || tasksError || budgetsError) {
-           throw new Error('laoding error')
-          }
+        if (goalsError || tasksError || budgetsError) {
+          throw new Error("laoding error");
+        }
 
         const snapshot = {
           goals: goals?.map((g) => rowToGoal(g)).filter((g) => g !== null),
@@ -113,7 +115,6 @@ export function createSupabaseAdapter(): SupabaseAdapter {
             : { today: 240, week: 1200, month: 4800 },
         };
 
-
         if (!goals?.length && !tasks?.length && !horizon_budgets) return null;
 
         return isBoardSnapshot(snapshot) ? snapshot : null;
@@ -122,43 +123,39 @@ export function createSupabaseAdapter(): SupabaseAdapter {
       }
     },
     saveSnapshot: async (userId: string, snapshot: BoardSnapshot) => {
-      try {
-        const { error: goalsError } = await supabase
-          .from("goals")
-          .upsert(snapshot.goals.map((g) => goalToRow(g, userId)));
-        const { error: tasksError } = await supabase
+      const { error: goalsError } = await supabase
+        .from("goals")
+        .upsert(snapshot.goals.map((g) => goalToRow(g, userId)));
+      const { error: tasksError } = await supabase
+        .from("tasks")
+        .upsert(snapshot.tasks.map((t) => taskToRow(t, userId)));
+
+      if (snapshot.tasks.length > 0) {
+        await supabase
           .from("tasks")
-          .upsert(snapshot.tasks.map((t) => taskToRow(t, userId)));
+          .delete()
+          .eq("user_id", userId)
+          .not("id", "in", `(${snapshot.tasks.map((t) => t.id).join(",")})`);
+      } else {
+        await supabase.from("tasks").delete().eq("user_id", userId);
+      }
 
-        if (snapshot.tasks.length > 0) {
-          await supabase
-            .from("tasks")
-            .delete()
-            .eq("user_id", userId)
-            .not("id", "in", `(${snapshot.tasks.map((t) => t.id).join(",")})`);
-        } else {
-          await supabase.from("tasks").delete().eq("user_id", userId);
-        }
+      if (snapshot.goals.length > 0) {
+        await supabase
+          .from("goals")
+          .delete()
+          .eq("user_id", userId)
+          .not("id", "in", `(${snapshot.goals.map((g) => g.id).join(",")})`);
+      } else {
+        await supabase.from("goals").delete().eq("user_id", userId);
+      }
 
-        if (snapshot.goals.length > 0) {
-          await supabase
-            .from("goals")
-            .delete()
-            .eq("user_id", userId)
-            .not("id", "in", `(${snapshot.goals.map((g) => g.id).join(",")})`);
-        } else {
-          await supabase.from("goals").delete().eq("user_id", userId);
-        }
+      const { error: horizon_budgetsError } = await supabase
+        .from("horizon_budgets")
+        .upsert({ ...snapshot.budgets, user_id: userId });
 
-        const { error: horizon_budgetsError } = await supabase
-          .from("horizon_budgets")
-          .upsert({ ...snapshot.budgets, user_id: userId });
-
-        if (goalsError || tasksError || horizon_budgetsError) {
-          throw new Error('saveSnapshot error')
-        }
-      } catch {
-        console.log("save error");
+      if (goalsError || tasksError || horizon_budgetsError) {
+        throw new Error(goalsError?.message ?? tasksError?.message ?? horizon_budgetsError?.message ?? "Sync failed");
       }
     },
   };

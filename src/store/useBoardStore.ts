@@ -276,16 +276,54 @@ export const useBoardStore = create<BoardState>((set, get) => {
   };
 });
 
+let lastSyncedShapshot: BoardSnapshot | null = null;
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let isRollingBack = false;
+
 useBoardStore.subscribe((state, prevState) => {
   if (
     state.budgets !== prevState.budgets ||
     state.goals !== prevState.goals ||
     state.tasks !== prevState.tasks
   ) {
-    localStore.save({
+    const nextSnapshot = {
       budgets: state.budgets,
       goals: state.goals,
       tasks: state.tasks,
-    });
+    };
+    localStore.save(nextSnapshot);
+
+    if (isRollingBack) {
+      isRollingBack = false;
+      return;
+    }
+
+    if (!state.userId) return;
+    const userId = state.userId;
+
+    if (!lastSyncedShapshot) {
+      lastSyncedShapshot = {
+        budgets: prevState.budgets,
+        goals: prevState.goals,
+        tasks: prevState.tasks,
+      };
+    }
+    if (debounceTimer) clearTimeout(debounceTimer);
+
+    debounceTimer = setTimeout(() => {
+      remoteStore
+        .saveSnapshot(userId, nextSnapshot)
+        .then(() => {
+          lastSyncedShapshot = null;
+        })
+        .catch(() => {
+          if (!lastSyncedShapshot) return;
+          localStore.save(lastSyncedShapshot);
+
+          isRollingBack = true;
+          useBoardStore.setState(lastSyncedShapshot);
+          lastSyncedShapshot = null;
+        });
+    }, 500);
   }
 });
