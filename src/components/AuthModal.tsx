@@ -201,6 +201,7 @@ export function AuthModal() {
                 type="button"
                 className="btn btn--sm"
                 onClick={handleRemoveAccount}
+                style={{ color: "var(--danger, #ef4444)" }}
               >
                 Удалить аккаунт
               </button>

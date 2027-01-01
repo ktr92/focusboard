@@ -13,6 +13,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       color: "#6366f1",
       targetHours: 120,
       baseHours: 42,
+      description: "",
     },
     {
       id: "goal-pet",
@@ -20,6 +21,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       color: "#10b981",
       targetHours: 60,
       baseHours: 14,
+      description: "",
     },
     {
       id: "goal-health",
@@ -27,6 +29,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       color: "#f59e0b",
       targetHours: null, // накопительный счётчик без верхней планки
       baseHours: 28,
+      description: "",
     },
   ],
   tasks: [
@@ -127,8 +130,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       goalId: "goal-pet",
       blockedById: null,
       notes: "",
-      startDate: '2026-12-31',
-
+      startDate: "2026-12-31",
     },
     {
       id: "22222222-2222-4222-8222-222222222228",

@@ -65,6 +65,7 @@ export function rowToGoal(row: GoalRow): Goal | null {
     color: row.color,
     targetHours: row.target_hours,
     baseHours: row.base_hours,
+    description: row.description ?? "",
   };
 
   return isGoal(candidate) ? candidate : null;
@@ -78,6 +79,7 @@ export function goalToRow(goal: Goal, userId: string): GoalRow {
     color: goal.color,
     target_hours: goal.targetHours,
     base_hours: goal.baseHours,
+    description: goal.description
   };
 }
 

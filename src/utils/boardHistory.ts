@@ -1,6 +1,7 @@
 import type {
   ActiveHorizon,
   BoardSnapshot,
+  Goal,
   Horizon,
   Task,
 } from "../types/board";
@@ -26,7 +27,9 @@ export type BoardAction =
       activeHorizon: ActiveHorizon;
       todayIso: string;
       goalId: string | null;
-    };
+    }
+  | { type: "UPSERT_GOAL"; input: Omit<Goal, "id"> & { id?: string } }
+  | { type: "DELETE_GOAL"; id: string };
 
 export function assertNever(value: never): never {
   throw new Error(`Unhandled action: ${JSON.stringify(value)}`);
@@ -138,6 +141,33 @@ export function applyBoardAction(
       );
       if (nextTasks === snapshot.tasks) return snapshot;
       return { ...snapshot, tasks: nextTasks };
+    }
+    case "UPSERT_GOAL": {
+      const exist = snapshot.goals.find((g) => g.id === action.input.id);
+
+      if (action.input.id && exist) {
+        return {
+          ...snapshot,
+          goals: snapshot.goals.map((g) =>
+            g.id === action.input.id ? { ...action.input, id: g.id } : g,
+          ),
+        };
+      } else {
+        return {
+          ...snapshot,
+          goals: [
+            ...snapshot.goals,
+            { ...action.input, id: crypto.randomUUID() },
+          ],
+        };
+      }
+    }
+    case "DELETE_GOAL": {
+      return {
+        ...snapshot,
+        goals: snapshot.goals.filter((g) => g.id !== action.id),
+        tasks: snapshot.tasks.map(t => t.goalId === action.id ? {...t, goalId: null} : t)
+      };
     }
 
     default:

@@ -13,6 +13,7 @@ export interface Goal {
   color: string;
   targetHours: number | null;
   baseHours: number;
+  description: string;
 }
 
 export interface Task {
@@ -103,7 +104,8 @@ export function isGoal(data: unknown): data is Goal {
     typeof obj.title === "string" &&
     typeof obj.color === "string" &&
     typeof obj.baseHours === "number" &&
-    (typeof obj.targetHours === "number" || obj.targetHours === null) 
+    (typeof obj.targetHours === "number" || obj.targetHours === null) &&
+    typeof obj.description === "string"
   );
 }
 

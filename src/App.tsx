@@ -8,6 +8,7 @@ import { TaskBoard } from "./components/TaskBoard";
 import { TaskModal } from "./components/TaskModal";
 import { supabase } from "./lib/supabaseClient";
 import { useBoardStore } from "./store/useBoardStore";
+import { GoalModal } from "./components/GoalModal";
 
 function App() {
   const setUserSession = useBoardStore((state) => state.setUserSession);
@@ -42,8 +43,10 @@ function App() {
           </section>
         </main>
       </div>
+      <GoalModal />
       <TaskModal />
       <AuthModal />
+      
     </>
   );
 }

@@ -40,6 +40,8 @@ export interface BoardState {
   redo: () => void;
 
   isTaskModalOpen: boolean;
+  isGoalModalOpen: boolean
+  editingGoalId: string | null;
   moveTaskHorizon: (id: string, target: Horizon) => void;
   changeCurrentHorizon: (horizonId: ActiveHorizon) => void;
   changeCurrentGoalId: (goalId: string | null) => void;
@@ -47,11 +49,16 @@ export interface BoardState {
   toggleTaskCompleted: (id: string) => void;
   deleteTask: (id: string) => void;
   openEditTaskModal: (id: string) => void;
+  openEditGoalModal: (id: string) => void;
   openCreateTaskModal: () => void;
+  openCreateGoalModal: () => void;
   closeTaskModal: () => void;
+  closeGoalModal: () => void;
   upsertTask: (task: Omit<Task, "id" | "completed"> & { id?: string }) => void;
   splitTask: (id: string) => void;
   autoPlan: () => void;
+  upsertGoal: (goal: Omit<Goal, "id"> & { id?: string }) => void;
+  deleteGoal: (id: string) => void;
 }
 const localStore = createLocalStorageAdapter();
 const remoteStore = createSupabaseAdapter();
@@ -70,6 +77,8 @@ export const useBoardStore = create<BoardState>((set, get) => {
     currentGoalId: null,
     isTaskModalOpen: false,
     editingTaskId: null,
+    isGoalModalOpen: false,
+    editingGoalId: null,
     past: [],
     future: [],
     dispatch: (action: BoardAction) => {
@@ -92,6 +101,9 @@ export const useBoardStore = create<BoardState>((set, get) => {
           future: [],
           ...(action.type === "UPSERT_TASK"
             ? { isTaskModalOpen: false, editingTaskId: null }
+            : {}),
+          ...(action.type === "DELETE_GOAL"
+            ? { isGoalModalOpen: false, editingGoalId: null }
             : {}),
         };
       });
@@ -273,6 +285,34 @@ export const useBoardStore = create<BoardState>((set, get) => {
         };
       });
     },
+    openCreateGoalModal: () => {
+      set(() => {
+        return {
+          isGoalModalOpen: true,
+          editingGoalId: null,
+        };
+      });
+    },
+    closeGoalModal: () => {
+      set(() => {
+        return {
+          isGoalModalOpen: false,
+          editingGoalId: null,
+        };
+      });
+    },
+    openEditGoalModal: (id: string) => {
+      set(() => {
+        return {
+          editingGoalId: id,
+          isGoalModalOpen: true,
+        };
+      });
+    },
+    upsertGoal: (goal: Omit<Goal, "id"> & { id?: string }) =>
+      get().dispatch({ type: "UPSERT_GOAL", input: goal }),
+    deleteGoal: (id: string) => 
+      get().dispatch({ type: "DELETE_GOAL", id: id }),
   };
 });
 
