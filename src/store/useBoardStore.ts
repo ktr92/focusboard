@@ -16,7 +16,17 @@ import {
   MAX_HISTORY,
   type BoardAction,
 } from "../utils/boardHistory";
+import { createSupabaseAdapter } from "../storage/supabaseAdapter";
 export interface BoardState {
+  userId: string | null;
+  userEmail: string | null;
+  isAuthModalOpen: boolean;
+  openAuthModal: () => void;
+  closeAuthModal: () => void;
+  setUserSession: (
+    user: { id: string; email: string | null } | null,
+  ) => Promise<void>;
+
   budgets: HorizonBudgets;
   goals: Goal[];
   tasks: Task[];
@@ -43,11 +53,16 @@ export interface BoardState {
   splitTask: (id: string) => void;
   autoPlan: () => void;
 }
-const storage = createLocalStorageAdapter();
+const localStore = createLocalStorageAdapter();
+const remoteStore = createSupabaseAdapter();
 export const useBoardStore = create<BoardState>((set, get) => {
-  const data = storage.load() ?? INITIAL_BOARD_SNAPSHOT;
+  const data = localStore.load() ?? INITIAL_BOARD_SNAPSHOT;
 
   return {
+    userId: null,
+    userEmail: null,
+    isAuthModalOpen: false,
+
     budgets: data.budgets,
     goals: data.goals,
     tasks: promoteScheduledTasks(data.tasks, getTodayIso()),
@@ -162,6 +177,78 @@ export const useBoardStore = create<BoardState>((set, get) => {
       });
     },
 
+    setUserSession: async (
+      user: { id: string; email: string | null } | null,
+    ) => {
+      if (user === null) {
+        set(() => {
+          localStore.save({
+            tasks: INITIAL_BOARD_SNAPSHOT.tasks,
+            goals: INITIAL_BOARD_SNAPSHOT.goals,
+            budgets: INITIAL_BOARD_SNAPSHOT.budgets,
+          });
+
+          return {
+            userId: null,
+            userEmail: null,
+            past: [],
+            future: [],
+            tasks: INITIAL_BOARD_SNAPSHOT.tasks,
+            goals: INITIAL_BOARD_SNAPSHOT.goals,
+            budgets: INITIAL_BOARD_SNAPSHOT.budgets,
+          };
+        });
+
+        return;
+      }
+
+      const remote = await remoteStore.loadSnapshot(user.id);
+
+      if (remote !== null) {
+        localStore.save(remote);
+        set(() => {
+          return {
+            userId: user.id,
+            userEmail: user.email,
+            tasks: promoteScheduledTasks(remote.tasks, getTodayIso()),
+            goals: remote.goals,
+            budgets: remote.budgets,
+            past: [],
+            future: [],
+          };
+        });
+      } else {
+        const currentSnapshot: BoardSnapshot = {
+          budgets: get().budgets,
+          goals: get().goals,
+          tasks: get().tasks,
+        };
+
+        await remoteStore.saveSnapshot(user.id, currentSnapshot);
+        localStore.save(currentSnapshot);
+
+        set(() => {
+          return {
+            userId: user.id,
+            userEmail: user.email,
+          };
+        });
+      }
+    },
+    openAuthModal: () => {
+      set(() => {
+        return {
+          isAuthModalOpen: true,
+        };
+      });
+    },
+    closeAuthModal: () => {
+      set(() => {
+        return {
+          isAuthModalOpen: false,
+        };
+      });
+    },
     openCreateTaskModal: () => {
       set(() => {
         return {
@@ -195,7 +282,7 @@ useBoardStore.subscribe((state, prevState) => {
     state.goals !== prevState.goals ||
     state.tasks !== prevState.tasks
   ) {
-    storage.save({
+    localStore.save({
       budgets: state.budgets,
       goals: state.goals,
       tasks: state.tasks,

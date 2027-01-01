@@ -10,6 +10,8 @@ export function Header() {
 
   const canUndo = useBoardStore((state) => state.past).length;
   const canRedo = useBoardStore((state) => state.future).length;
+  const userEmail = useBoardStore((state) => state.userEmail);
+  const openAuthModal = useBoardStore((state) => state.openAuthModal);
 
   return (
     <>
@@ -41,6 +43,14 @@ export function Header() {
               onClick={openCreateTaskModal}
             >
               + Задача
+            </button>
+            <button
+              type="button"
+              className="btn"
+              id="openAuthModalBtn"
+              onClick={openAuthModal}
+            >
+              {userEmail ?? "Войти"}
             </button>
           </div>
         </div>
