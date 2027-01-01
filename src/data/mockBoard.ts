@@ -32,7 +32,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
   tasks: [
     // --- СЕГОДНЯ (today) ---
     {
-      id: "task-1",
+      id: "11111111-1111-4111-8111-111111111111",
       title: "Перенести стили и сетку из макета",
       duration: 120,
       priority: "high",
@@ -45,7 +45,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       startDate: null,
     },
     {
-      id: "task-2",
+      id: "22222222-2222-4222-8222-222222222222",
       title: "Собрать карточку задачи TaskCard",
       duration: 60,
       priority: "high",
@@ -58,7 +58,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
       startDate: null,
     },
     {
-      id: "task-3",
+      id: "22222222-2222-4222-8222-222222222223",
       title: "Подключить стор Zustand к доске",
       duration: 120,
       priority: "medium",
@@ -73,7 +73,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
 
     // --- НЕДЕЛЯ (week) ---
     {
-      id: "task-4",
+      id: "22222222-2222-4222-8222-222222222224",
       title: "Разобрать паттерны проектирования сторов",
       duration: 120,
       priority: "medium",
@@ -87,7 +87,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
     },
 
     {
-      id: "task-5",
+      id: "22222222-2222-4222-8222-222222222225",
       title: "Тренировка в зале (силовая)",
       duration: 60,
       priority: "low",
@@ -102,7 +102,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
 
     // --- МЕСЯЦ (month) ---
     {
-      id: "task-6",
+      id: "22222222-2222-4222-8222-222222222226",
       title: "Спроектировать схему таблиц в Supabase",
       duration: 240, // крупная задача (>= 240 мин) — для кнопки «Разбить на шаги»
       priority: "high",
@@ -117,7 +117,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
 
     // --- БЭКЛОГ (backlog) ---
     {
-      id: "task-7",
+      id: "22222222-2222-4222-8222-222222222227",
       title: "Собрать APK через Capacitor для Android",
       duration: 360, // крупная задача (6 часов)
       priority: "low",
@@ -131,7 +131,7 @@ export const INITIAL_BOARD_SNAPSHOT: BoardSnapshot = {
 
     },
     {
-      id: "task-8",
+      id: "22222222-2222-4222-8222-222222222228",
       title: "Почитать про CRDT и локальные базы данных",
       duration: 60,
       priority: "low",
