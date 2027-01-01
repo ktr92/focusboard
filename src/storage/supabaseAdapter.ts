@@ -81,11 +81,12 @@ export function goalToRow(goal: Goal, userId: string): GoalRow {
   };
 }
 
+
 export function createSupabaseAdapter(): SupabaseAdapter {
   return {
     loadSnapshot: async (userId: string) => {
       try {
-        const [{ data: goals }, { data: tasks }, { data: horizon_budgets }] =
+        const [{ data: goals, error: goalsError }, { data: tasks, error: tasksError }, { data: horizon_budgets, error: budgetsError }] =
           await Promise.all([
             supabase.from("goals").select("*").eq("user_id", userId),
             supabase.from("tasks").select("*").eq("user_id", userId),
@@ -95,6 +96,11 @@ export function createSupabaseAdapter(): SupabaseAdapter {
               .eq("user_id", userId)
               .maybeSingle(),
           ]);
+
+          if (goalsError || tasksError || budgetsError) {
+           throw new Error('laoding error')
+          }
+
         const snapshot = {
           goals: goals?.map((g) => rowToGoal(g)).filter((g) => g !== null),
           tasks: tasks?.map((t) => rowToTask(t)).filter((t) => t !== null),
@@ -149,7 +155,7 @@ export function createSupabaseAdapter(): SupabaseAdapter {
           .upsert({ ...snapshot.budgets, user_id: userId });
 
         if (goalsError || tasksError || horizon_budgetsError) {
-          return;
+          throw new Error('saveSnapshot error')
         }
       } catch {
         console.log("save error");
